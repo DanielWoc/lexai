@@ -57,16 +57,41 @@ window.LEXAI = {
   ],
 
   /* ---------- 3. La ley en cápsulas ----------
-     Pendiente: aún no se han suministrado cápsulas.
-     Cada cápsula admite tres formas de abrirse:
-       tipo: "imagen"  → archivo: "medios/capsulas/nombre.webp"
-       tipo: "pdf"     → archivo: "medios/capsulas/nombre.pdf"
-       tipo: "canva"   → enlace: "https://www.canva.com/design/…/view"
-     "portada" es la imagen de la tarjeta (para una imagen puede ser el mismo archivo).
-     Ejemplo (borre las barras // para usarlo):
-     { id: "cap-01", titulo: "…", tema: "…", tipo: "imagen", archivo: "medios/capsulas/cap-01.webp", portada: "medios/capsulas/cap-01.webp" }
+     Orden: la primera de la lista es la que aparece primero (aquí, de la más reciente a la más antigua).
+     Cada cápsula se muestra en el visor de la página, página por página, sin archivo PDF descargable.
+     "paginas" lista las imágenes de cada página, en orden; "portada" es la imagen de la tarjeta.
+     Para agregar una, envíe el PDF a Claude: lo convierte en imágenes y la añade aquí.
+     Alternativa: { id: "…", numero: "…", titulo: "…", tema: "…", fecha: "AAAA-MM-DD", enlace: "https://www.canva.com/design/…/view" } abre el diseño en Canva.
   */
   capsulas: [
+    { id: "cap-venta-bienes", numero: "Cápsula 06-2025", titulo: "Venta de bienes en el proceso sucesorio", tema: "Sucesorios", fecha: "2025-09-10", portada: "medios/capsulas/cap-venta-bienes-sucesorio-portada.webp",
+      paginas: ["medios/capsulas/cap-venta-bienes-sucesorio.webp"] },
+    { id: "cap-07-2025", numero: "Cápsula 7-2025", titulo: "Localización de derechos indivisos", tema: "Derechos reales", fecha: "2025-04-07", portada: "medios/capsulas/cap-07-2025-derechos-indivisos-portada.webp",
+      paginas: ["medios/capsulas/cap-07-2025-derechos-indivisos-p1.webp", "medios/capsulas/cap-07-2025-derechos-indivisos-p2.webp", "medios/capsulas/cap-07-2025-derechos-indivisos-p3.webp", "medios/capsulas/cap-07-2025-derechos-indivisos-p4.webp"] },
+    { id: "cap-06-2025", numero: "Cápsula 6-2025", titulo: "Informaciones posesorias y rectificación de medida en sede civil", tema: "Derechos reales", fecha: "2025-04-06", portada: "medios/capsulas/cap-06-2025-informaciones-posesorias-portada.webp",
+      paginas: ["medios/capsulas/cap-06-2025-informaciones-posesorias-p1.webp", "medios/capsulas/cap-06-2025-informaciones-posesorias-p2.webp", "medios/capsulas/cap-06-2025-informaciones-posesorias-p3.webp", "medios/capsulas/cap-06-2025-informaciones-posesorias-p4.webp", "medios/capsulas/cap-06-2025-informaciones-posesorias-p5.webp", "medios/capsulas/cap-06-2025-informaciones-posesorias-p6.webp"] },
+    { id: "cap-05-2025", numero: "Cápsula 05-2025", titulo: "¿Embargos en un proceso sucesorio?", tema: "Sucesorios", fecha: "2025-03-12", portada: "medios/capsulas/cap-05-2025-embargos-sucesorio-portada.webp",
+      paginas: ["medios/capsulas/cap-05-2025-embargos-sucesorio.webp"] },
+    { id: "cap-04-2025", numero: "Cápsula 4-2025", titulo: "Procedimiento judicial para nombrar liquidador de una sociedad disuelta", tema: "Procesos no contenciosos", fecha: "2025-02-25", portada: "medios/capsulas/cap-04-2025-liquidador-sociedad-disuelta-portada.webp",
+      paginas: ["medios/capsulas/cap-04-2025-liquidador-sociedad-disuelta.webp"] },
+    { id: "cap-03-2025", numero: "Cápsula 03-25", titulo: "Alimentos en el sucesorio", tema: "Sucesorios", fecha: "2025-02-04", portada: "medios/capsulas/cap-03-2025-alimentos-sucesorio-portada.webp",
+      paginas: ["medios/capsulas/cap-03-2025-alimentos-sucesorio.webp"] },
+    { id: "cap-02-2025", numero: "Cápsula 02-2025", titulo: "Validación de documentos firmados digitalmente", tema: "Firma digital", fecha: "2025-01-22", portada: "medios/capsulas/cap-02-2025-validacion-firma-digital-portada.webp",
+      paginas: ["medios/capsulas/cap-02-2025-validacion-firma-digital.webp"] },
+    { id: "cap-01-2025", numero: "Cápsula 01-25", titulo: "Efectos de la derogatoria de pagar timbres fiscales", tema: "Timbres fiscales", fecha: "2025-01-22", portada: "medios/capsulas/cap-01-2025-timbres-fiscales-portada.webp",
+      paginas: ["medios/capsulas/cap-01-2025-timbres-fiscales.webp"] },
+    { id: "cap-32-2024", numero: "Cápsula 32-2024", titulo: "Reajuste del precio de arrendamiento de local comercial", tema: "Arrendamientos", fecha: "2024-12-08", portada: "medios/capsulas/cap-32-2024-reajuste-alquiler-local-portada.webp",
+      paginas: ["medios/capsulas/cap-32-2024-reajuste-alquiler-local-p1.webp", "medios/capsulas/cap-32-2024-reajuste-alquiler-local-p2.webp", "medios/capsulas/cap-32-2024-reajuste-alquiler-local-p3.webp", "medios/capsulas/cap-32-2024-reajuste-alquiler-local-p4.webp"] },
+    { id: "cap-31-2024", numero: "Cápsula 31-2024", titulo: "Aumentos de alquileres de casas de habitación", tema: "Arrendamientos", fecha: "2024-12-07", portada: "medios/capsulas/cap-31-2024-aumento-alquiler-casa-portada.webp",
+      paginas: ["medios/capsulas/cap-31-2024-aumento-alquiler-casa-p1.webp", "medios/capsulas/cap-31-2024-aumento-alquiler-casa-p2.webp", "medios/capsulas/cap-31-2024-aumento-alquiler-casa-p3.webp", "medios/capsulas/cap-31-2024-aumento-alquiler-casa-p4.webp"] },
+    { id: "cap-cambio-nombre", numero: "Cápsula actualizada", titulo: "Cambio de nombre y orden de apellidos", tema: "Procesos no contenciosos", fecha: "2024-10-11", portada: "medios/capsulas/cap-cambio-nombre-orden-apellidos-portada.webp",
+      paginas: ["medios/capsulas/cap-cambio-nombre-orden-apellidos.webp"] },
+    { id: "cap-29-2024", numero: "Cápsula 29-2024", titulo: "Comparativo entre monitorios arrendaticios y sumarios de desahucio", tema: "Arrendamientos", fecha: "2024-09-19", portada: "medios/capsulas/cap-29-2024-monitorios-vs-desahucio-portada.webp",
+      paginas: ["medios/capsulas/cap-29-2024-monitorios-vs-desahucio.webp"] },
+    { id: "cap-28-2024", numero: "Cápsula 28-2024", titulo: "Diferencias entre ejecuciones abstractas y de sumas líquidas", tema: "Ejecución de sentencia", fecha: "2024-09-19", portada: "medios/capsulas/cap-28-2024-ejecuciones-portada.webp",
+      paginas: ["medios/capsulas/cap-28-2024-ejecuciones.webp"] },
+    { id: "cap-retencion", numero: "Cápsula informativa", titulo: "Retención preventiva de bienes en resolución inicial: procede únicamente en monitorios arrendaticios", tema: "Arrendamientos", fecha: "2023-07-12", portada: "medios/capsulas/cap-retencion-bienes-monitorios-portada.webp",
+      paginas: ["medios/capsulas/cap-retencion-bienes-monitorios.webp"] }
   ],
 
   /* ---------- 5. Radar legal ----------

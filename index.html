@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>LexAi</title>
-<meta name="claude:search" content="Sitio de LexAi, robot y asistente de tramitación judicial costarricense. Muestra un video de estreno con afiches de campaña, una colección filtrable de videos y afiches que se abren completos, una biblioteca de cápsulas, una entrada a los casos del simulador JUDIX y un radar de noticias jurídicas. Diseño de despacho judicial en azul marino con acentos cian.">
+<meta name="claude:search" content="Sitio de LexAi, robot y asistente de tramitación judicial costarricense. Muestra un video de estreno con afiches de campaña, una colección filtrable de videos y afiches que se abren completos, una biblioteca de cápsulas jurídicas que se abren página por página, una entrada a los casos del simulador JUDIX y un radar de noticias jurídicas. Diseño de despacho judicial en azul marino con acentos cian.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="LexAi: del expediente al borrador, en minutos. Campañas, cápsulas, sala de casos y radar legal.">
 <meta name="theme-color" content="#06152b">
@@ -119,6 +119,7 @@ section.banda{padding-block:clamp(44px,6vw,80px);border-bottom:1px solid var(--l
 .filtros button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--muted)}
 .filtros button[aria-pressed=true]{background:var(--cy);color:#04223b;border-color:var(--cy)}
 .filtros button small{font-weight:700;opacity:.75;margin-left:6px}
+@media(max-width:600px){.filtros{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.filtros::-webkit-scrollbar{display:none}.filtros button{flex:none}}
 .rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:16px}
 .tarjeta{display:flex;flex-direction:column;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#06152b;color:var(--ink);text-align:left;cursor:pointer;text-decoration:none}
 .tarjeta:hover{border-color:var(--cy);transform:translateY(-2px)}
@@ -181,6 +182,17 @@ dialog.visor::backdrop{background:rgba(2,8,20,.85)}
 .lienzo.real{place-items:start center}
 .lienzo.real img{max-width:none;max-height:none}
 .lienzo video{background:#000}
+.lienzo.doc{place-items:start center;padding:12px 10px 28px}
+.hojas{display:grid;gap:14px;width:min(100%,880px)}
+.lienzo .hojas img{width:100%;max-width:100%;max-height:none;border-radius:6px;background:#fff}
+.capsula .t small{display:block;color:var(--muted);font-weight:400;font-size:13.5px;margin-top:5px}
+/* Protección del material */
+img,video{-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.marco img,.pieza img,.lienzo img,.acta img{pointer-events:none}
+body.cubierto img:not(.lx img),body.cubierto video{filter:blur(28px) brightness(.45);transition:none}
+.avisoProt{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:100;background:#0b2347;border:1px solid var(--cy);color:var(--ink);padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s}
+.avisoProt.ver{opacity:1}
+@media print{body>*{display:none!important}body::before{content:"La impresión de este sitio está deshabilitada. Material protegido de LexAi.";display:block;padding:40px;font:18px/1.5 sans-serif;color:#000}}
 </style>
 </head>
 <body>
@@ -233,7 +245,7 @@ dialog.visor::backdrop{background:rgba(2,8,20,.85)}
     </div>
     <div class="colOrigen">
     <figure class="acta" id="acta" hidden>
-      <button type="button" class="pieza" id="btnActa" aria-label="Ver completa: Acta de nacimiento digital de LexAi"><img id="imgActa" src="" alt="Bitácora de origen: Acta de nacimiento digital de LexAi"></button>
+      <button type="button" class="pieza" id="btnActa" aria-label="Ver completa: Acta de nacimiento digital de LexAi"><img id="imgActa" src="" draggable="false" alt="Bitácora de origen: Acta de nacimiento digital de LexAi"></button>
       <figcaption>Bitácora de origen · Acta de nacimiento digital. Tocá para verla completa.</figcaption>
     </figure>
     <aside class="nota" aria-label="Nota del creador">
@@ -251,7 +263,7 @@ dialog.visor::backdrop{background:rgba(2,8,20,.85)}
   <div class="wrap">
     <div class="escenario">
       <figure class="estreno">
-        <video id="vEstreno" controls playsinline preload="metadata"></video>
+        <video id="vEstreno" controls controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture disableremoteplayback playsinline preload="metadata"></video>
         <figcaption>Estreno · <b id="tEstreno"></b></figcaption>
       </figure>
       <div class="cab">
@@ -321,9 +333,11 @@ dialog.visor::backdrop{background:rgba(2,8,20,.85)}
 <footer>
   <div class="wrap">
     <a class="brand" href="#inicio"><img src="medios/lexai/lexai-mini.webp" alt="" width="34" height="34"><span class="lexai">Lex<b>Ai</b></span></a>
-    <span>Una creación de M.Sc. Wálther Obando Corrales. Los borradores de LexAi son propuestas: requieren revisión y decisión humanas.</span>
+    <span>Una creación de M.Sc. Wálther Obando Corrales. Los borradores de LexAi son propuestas: requieren revisión y decisión humanas.<br>© LexAi. Todos los derechos reservados. Prohibida la reproducción, descarga o captura del material sin autorización.</span>
   </div>
 </footer>
+
+<div class="avisoProt" id="avisoProt" role="status" aria-live="polite">Contenido protegido · LexAi</div>
 
 <dialog class="visor" id="visor" aria-labelledby="vTitulo">
   <div class="barra">
@@ -403,9 +417,15 @@ function pintarVisor(){
   $("vAnt").hidden = $("vSig").hidden = lista.length < 2;
   lienzo.classList.remove("real"); $("vReal").setAttribute("aria-pressed","false");
   $("vReal").hidden = it.clase !== "imagen";
+  lienzo.classList.toggle("doc", it.clase === "doc");
+  if (it.clase === "doc"){
+    $("vCuenta").textContent = [lista.length > 1 ? `${pos+1} / ${lista.length}` : "", it.paginas.length > 1 ? `${it.paginas.length} páginas` : ""].filter(Boolean).join(" · ");
+    lienzo.innerHTML = `<div class="hojas">${it.paginas.map((src, k) => `<img src="${esc(src)}" alt="${esc(it.titulo)}, página ${k+1}" draggable="false">`).join("")}</div>`;
+    lienzo.scrollTo(0, 0); return;
+  }
   lienzo.innerHTML = it.clase === "video"
-    ? `<video controls playsinline preload="metadata" poster="${esc(it.portada || "")}" src="${esc(it.archivo)}"></video>`
-    : `<img src="${esc(it.archivo)}" alt="${esc(it.titulo)}">`;
+    ? `<video controls controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture disableremoteplayback playsinline preload="metadata" poster="${esc(it.portada || "")}" src="${esc(it.archivo)}"></video>`
+    : `<img src="${esc(it.archivo)}" alt="${esc(it.titulo)}" draggable="false">`;
   lienzo.scrollTo(0, 0);
 }
 function abrirVisor(items, i, desde){
@@ -467,10 +487,11 @@ let vistaCap = capsulas;
 function pintarCapsulas(tema){
   vistaCap = tema === "todo" ? capsulas : capsulas.filter(c => c.tema === tema);
   $("listaCapsulas").innerHTML = `<div class="rejilla">${vistaCap.map((c, i) => {
-    const abre = c.tipo === "imagen" ? `<button type="button" class="tarjeta" data-c="${i}">` : `<a class="tarjeta" href="${esc(c.tipo === "canva" ? c.enlace : c.archivo)}" target="_blank" rel="noopener">`;
-    const cierra = c.tipo === "imagen" ? "</button>" : "</a>";
-    const tipo = c.tipo === "pdf" ? "PDF" : c.tipo === "canva" ? "Canva" : "Imagen";
-    return `${abre}<span class="marco">${c.portada ? `<img src="${esc(c.portada)}" alt="" loading="lazy">` : ""}</span><span class="t"><span class="tipo">${esc(c.tema)} · ${tipo}</span>${esc(c.titulo)}</span>${cierra}`;
+    const propia = Array.isArray(c.paginas) && c.paginas.length;
+    const abre = propia ? `<button type="button" class="tarjeta capsula" data-c="${i}">` : `<a class="tarjeta capsula" href="${esc(c.enlace || "#")}" target="_blank" rel="noopener">`;
+    const cierra = propia ? "</button>" : "</a>";
+    const meta = [c.numero, fecha(c.fecha), propia ? (c.paginas.length > 1 ? c.paginas.length + " páginas" : "1 página") : "Canva"].filter(Boolean).map(esc).join(" · ");
+    return `${abre}<span class="marco">${c.portada ? `<img src="${esc(c.portada)}" alt="" loading="lazy" draggable="false">` : ""}</span><span class="t"><span class="tipo">${esc(c.tema)}</span>${esc(c.titulo)}<small>${meta}</small></span>${cierra}`;
   }).join("")}</div>`;
 }
 if (capsulas.length){
@@ -478,7 +499,7 @@ if (capsulas.length){
   filtros($("fCapsulas"), [{id:"todo",nombre:"Todos los temas",n:capsulas.length}, ...temas.map(t => ({id:t,nombre:t,n:capsulas.filter(c => c.tema === t).length}))], "todo", pintarCapsulas);
   pintarCapsulas("todo");
   $("listaCapsulas").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (!b) return;
-    const items = vistaCap.filter(c => c.tipo === "imagen").map(c => ({...c, clase:"imagen"}));
+    const items = vistaCap.filter(c => Array.isArray(c.paginas) && c.paginas.length).map(c => ({...c, clase:"doc"}));
     abrirVisor(items, items.indexOf(items.find(c => c.id === vistaCap[+b.dataset.c].id)), b); });
 } else {
   $("fCapsulas").hidden = true;
@@ -512,6 +533,25 @@ function pintarRadar(f){
 }
 filtros($("fRadar"), [{id:"todo",nombre:"Todo",n:noticias.length}, ...CATS.map(c => ({id:c,nombre:c,n:noticias.filter(n => n.categoria === c).length}))], "todo", pintarRadar);
 pintarRadar("todo");
+
+/* Protección del material: disuade descargas y capturas (no puede impedirlas por completo) */
+const esMedio = t => t && t.closest && t.closest("img,video,.marco,.pieza,.lienzo,.acta,.estreno");
+let tAviso;
+const aviso = (txt = "Contenido protegido · LexAi") => { const a = $("avisoProt"); a.textContent = txt; a.classList.add("ver"); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove("ver"), 2200); };
+const cubrir = on => document.body.classList.toggle("cubierto", on);
+document.addEventListener("contextmenu", e => { if (esMedio(e.target)){ e.preventDefault(); aviso(); } });
+document.addEventListener("dragstart", e => { if (esMedio(e.target)) e.preventDefault(); });
+document.addEventListener("keydown", e => {
+  const k = (e.key || "").toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && (k === "s" || k === "p")){ e.preventDefault(); aviso(k === "p" ? "La impresión está deshabilitada" : "La descarga está deshabilitada"); }
+  if ((e.metaKey && e.shiftKey && ["3","4","5","s"].includes(k)) || (e.key === "PrintScreen")){ cubrir(true); aviso("Las capturas de pantalla no están permitidas"); setTimeout(() => cubrir(!document.hasFocus()), 1800); }
+}, true);
+document.addEventListener("keyup", e => { if (e.key === "PrintScreen"){ cubrir(true); aviso("Las capturas de pantalla no están permitidas"); try { navigator.clipboard.writeText("Contenido protegido · LexAi").catch(() => {}); } catch(_){} setTimeout(() => cubrir(!document.hasFocus()), 1800); } }, true);
+let tuvoFoco = document.hasFocus();
+window.addEventListener("focus", () => { tuvoFoco = true; cubrir(false); });
+window.addEventListener("blur", () => { if (tuvoFoco) cubrir(true); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) cubrir(true); else if (document.hasFocus() || !tuvoFoco) cubrir(false); });
+document.addEventListener("pointerdown", () => { tuvoFoco = true; cubrir(false); });
 
 /* Menú: sección activa */
 const enlaces = [...document.querySelectorAll("nav.menu a")];
