@@ -63,7 +63,9 @@ nav.menu a:hover,nav.menu a.on{color:var(--ink);background:var(--panel)}
 .lx .lx-torso{position:relative;z-index:2}
 .lx .lx-arm{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;transition:transform .45s cubic-bezier(.34,1.35,.5,1)}
 .lx-armL{transform-origin:22.85% 63.5%}.lx-armR{transform-origin:77.25% 63.5%}
-.lx.saluda .lx-armR{transform:rotate(-16deg)}
+.lx.saluda .lx-armR,.lx.agita .lx-armR{transform:rotate(-16deg)}
+/* LexAi siempre vivo: flota, parpadea y saluda aunque el sistema pida reducir el movimiento */
+@media(prefers-reduced-motion:reduce){.lx .lx-body{animation:lx-bob 3.6s ease-in-out infinite!important}.lx .lx-arm{transition:transform .45s cubic-bezier(.34,1.35,.5,1)!important}.lx .lx-face .v-open{transition:opacity .18s ease,transform .12s ease!important}}
 .lx-front>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3}
 .lx-face circle,.lx-face .m-grin{fill:#5CF2FF;stroke:none}
 .lx-face path:not(.m-grin),.lx-face ellipse{fill:none;stroke:#5CF2FF;stroke-width:22;stroke-linecap:round;stroke-linejoin:round}
@@ -72,7 +74,7 @@ nav.menu a:hover,nav.menu a.on{color:var(--ink);background:var(--panel)}
 .lx[data-face="neutral"] .v-open,.lx[data-face="neutral"] .m-smile,.lx[data-face="happy"] .v-arc,.lx[data-face="happy"] .m-grin{opacity:1}
 .lx-topbar{fill:#5CF2FF;opacity:0}
 .lx.blink .v-open{transform:scaleY(.08)!important;transition-duration:.07s}
-@keyframes lx-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes lx-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 
 /* Soy LexAi */
 .origen{position:relative;background:var(--bg2);border-bottom:1px solid var(--line)}
@@ -401,7 +403,11 @@ function lexHTML(face = "neutral"){
 }
 $("anfitrion").innerHTML = lexHTML("neutral");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-setInterval(() => { if (reduce) return; document.querySelectorAll(".lx").forEach(l => { if (Math.random() < .7){ l.classList.add("blink"); setTimeout(() => l.classList.remove("blink"), 150); } }); }, 3400);
+setInterval(() => { document.querySelectorAll(".lx").forEach(l => { if (Math.random() < .7){ l.classList.add("blink"); setTimeout(() => l.classList.remove("blink"), 150); } }); }, 3400);
+/* Saludo periódico del anfitrión: agita el brazo dos veces */
+setInterval(() => { const l = document.querySelector("#anfitrion .lx"); if (!l || l.classList.contains("saluda")) return;
+  [0, 520, 1040].forEach((t, k) => setTimeout(() => l.classList.toggle("agita", k % 2 === 0), t));
+  setTimeout(() => l.classList.remove("agita"), 1560); }, 9000);
 const host = $("anfitrion").firstElementChild;
 const saluda = on => { host.classList.toggle("saluda", on); host.dataset.face = on ? "happy" : "neutral"; };
 $("anfitrion").addEventListener("pointerenter", () => saluda(true));
