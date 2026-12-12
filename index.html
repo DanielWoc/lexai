@@ -41,7 +41,10 @@ nav.menu a:hover,nav.menu a.on{color:var(--ink);background:var(--panel)}
 /* 1. Portada */
 .hero{position:relative;overflow:hidden;background:radial-gradient(60% 70% at 78% 45%,rgba(47,211,255,.20),transparent 70%),linear-gradient(180deg,#071a35,#06152b);border-bottom:1px solid var(--line)}
 .hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(47,211,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(47,211,255,.06) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(90deg,transparent,#000 60%);pointer-events:none}
-.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;gap:24px;padding-block:clamp(40px,7vw,88px)}
+.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);align-items:center;gap:clamp(24px,4vw,56px);padding-block:clamp(36px,5.5vw,72px) clamp(56px,7vw,92px)}
+.hero-img{position:relative}
+.portada{margin:0;border-radius:22px;overflow:hidden;border:1px solid rgba(47,211,255,.55);box-shadow:0 0 0 6px rgba(47,211,255,.07),0 0 60px rgba(47,211,255,.25),0 30px 70px rgba(0,0,0,.5)}
+.portada img{width:100%;height:auto;aspect-ratio:1672/941;pointer-events:none}
 .hero h1{font-size:clamp(38px,6vw,64px);font-weight:800;max-width:12ch}
 .hero .sub{font-size:clamp(20px,2.4vw,26px);color:var(--muted);margin:18px 0 30px;font-family:var(--fh);font-weight:500}
 .acciones{display:flex;flex-wrap:wrap;gap:12px}
@@ -51,9 +54,9 @@ nav.menu a:hover,nav.menu a.on{color:var(--ink);background:var(--panel)}
 .btn.sec{background:transparent;color:var(--ink);border-color:var(--cy)}
 .btn.sec:hover,.btn.sec[aria-expanded=true]{background:rgba(47,211,255,.12)}
 .btn svg{width:18px;height:18px;flex:none}
-.anfitrion{justify-self:center;position:relative;width:min(100%,400px)}
+.anfitrion{position:absolute;right:-4%;bottom:-16%;width:clamp(96px,14vw,186px);z-index:2;cursor:pointer}
 .anfitrion::after{content:"";position:absolute;left:12%;right:12%;bottom:-6px;height:28px;border-radius:50%;background:radial-gradient(closest-side,rgba(47,211,255,.45),transparent);filter:blur(4px)}
-@media(max-width:760px){.hero .wrap{grid-template-columns:1fr;text-align:center;padding-top:28px}.hero h1{margin-inline:auto}.acciones{justify-content:center}.anfitrion{order:-1;width:min(44vw,180px)}.hero .sub{margin:12px 0 22px}}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr;text-align:center;padding-top:22px}.hero-img{order:-1;margin-bottom:34px}.hero h1{margin-inline:auto}.acciones{justify-content:center}.anfitrion{right:-2%;bottom:-22%;width:min(26vw,120px)}.hero .sub{margin:12px 0 22px}}
 
 /* LexAi oficial (capas y rostro de JUDIX, sin rediseño) */
 .lx{position:relative;width:100%;user-select:none;-webkit-user-select:none}
@@ -212,7 +215,7 @@ dialog.visor::backdrop{background:rgba(2,8,20,.85)}
 .capsula .t small{display:block;color:var(--muted);font-weight:400;font-size:13.5px;margin-top:5px}
 /* Protección del material */
 img,video{-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.marco img,.pieza img,.lienzo img,.acta img{pointer-events:none}
+.marco img,.pieza img,.lienzo img,.acta img,.portada img{pointer-events:none}
 body.cubierto img:not(.lx img),body.cubierto video{filter:blur(28px) brightness(.45);transition:none}
 .avisoProt{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:100;background:#0b2347;border:1px solid var(--cy);color:var(--ink);padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s}
 .avisoProt.ver{opacity:1}
@@ -247,7 +250,10 @@ body.cubierto img:not(.lx img),body.cubierto video{filter:blur(28px) brightness(
         <button class="btn sec" type="button" id="btnOrigen" aria-expanded="false" aria-controls="origen">Conocé mi origen</button>
       </div>
     </div>
-    <div class="anfitrion" id="anfitrion"></div>
+    <div class="hero-img">
+      <figure class="portada"><img src="medios/portada/despacho-lexai.webp" alt="El despacho de LexAi" width="1672" height="941" draggable="false" fetchpriority="high"></figure>
+      <div class="anfitrion" id="anfitrion"></div>
+    </div>
   </div>
 </section>
 
