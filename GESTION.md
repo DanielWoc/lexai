@@ -1,0 +1,27 @@
+# Cómo actualizar el sitio de LexAi
+
+Todo el contenido vive en **`contenido.js`**. La página (`index.html`) lo lee y se arma sola: no hace falta tocar el diseño.
+
+| Quiero…                         | Hago esto                                                                                       |
+|---------------------------------|-------------------------------------------------------------------------------------------------|
+| Agregar un video                | Subir el `.mp4` a `medios/videos/` y añadir una línea en `videos` (id, titulo, archivo, portada). |
+| Cambiar el video de estreno     | Escribir su `id` en `estreno`.                                                                  |
+| Agregar un afiche               | Subir la imagen a `medios/afiches/` y añadir una línea en `afiches`.                            |
+| Destacar afiches junto al video | Poner `destacado: true` (se muestran los dos primeros destacados).                              |
+| Ordenar piezas                  | Mover la línea dentro de la lista: el orden de la lista es el orden en pantalla.               |
+| Reemplazar una pieza            | Subir el archivo nuevo con el mismo nombre, o cambiar la ruta en `archivo`.                     |
+| Agregar una cápsula             | Subirla a `medios/capsulas/` (imagen o PDF) o usar su enlace de Canva, y añadirla en `capsulas`. |
+| Agregar una noticia             | Añadirla en `noticias` con categoría, fechas, las tres respuestas y el enlace a la fuente oficial. |
+
+## Dos maneras de hacerlo
+
+1. **Desde Claude (recomendado):** se pide el cambio en la conversación, con el archivo adjunto si lo hay. Claude edita `contenido.js`, sube los medios y publica el cambio en GitHub.
+2. **Desde GitHub en el navegador:** en el repositorio, abrir `contenido.js` → lápiz (*Edit*) → *Commit changes*. Los medios se suben con *Add file → Upload files* dentro de la carpeta `medios/`.
+
+GitHub Pages vuelve a publicar el sitio en uno o dos minutos. **La dirección no cambia, así que el código QR sigue funcionando.**
+
+## Límites prácticos
+
+- Cada archivo debe pesar menos de 100 MB (recomendado: menos de 25 MB por video).
+- Videos en MP4 (H.264). Imágenes en WebP, JPG o PNG.
+- Las comas importan: cada elemento de una lista va separado por coma, salvo el último.

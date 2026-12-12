@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>LexAi</title>
+<meta name="claude:search" content="Sitio de LexAi, robot y asistente de tramitación judicial costarricense. Muestra un video de estreno con afiches de campaña, una colección filtrable de videos y afiches que se abren completos, una biblioteca de cápsulas, una entrada a los casos del simulador JUDIX y un radar de noticias jurídicas. Diseño de despacho judicial en azul marino con acentos cian.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="LexAi: del expediente al borrador, en minutos. Campañas, cápsulas, sala de casos y radar legal.">
+<meta name="theme-color" content="#06152b">
+<link rel="icon" href="medios/lexai/lexai-mini.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#06152b;--bg2:#0a2142;--panel:#0f2b55;--line:#1d4277;--ink:#eaf2ff;--muted:#a9c0de;--cy:#2fd3ff;--cy2:#5cf2ff;--blue:#1e7bff;--ok:#5be3a6;
+  --fh:"Outfit",system-ui,"Segoe UI",sans-serif;--fb:"Source Sans 3",system-ui,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--fb);overflow-x:clip}
+img{display:block;max-width:100%}
+a{color:var(--cy)}
+h1,h2,h3{font-family:var(--fh);line-height:1.08;margin:0}
+p{margin:0 0 .9em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+button,.btn{font:600 16px/1 var(--fb);cursor:pointer}
+:focus-visible{outline:3px solid var(--cy2);outline-offset:3px;border-radius:6px}
+.lexai{font-family:var(--fh);font-weight:800;letter-spacing:-.01em}.lexai b{color:var(--cy);font-weight:800}
+
+/* Barra superior */
+header.top{position:sticky;top:0;z-index:20;background:rgba(6,21,43,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:18px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-size:24px;flex:none}
+.brand img{width:38px;height:38px}
+nav.menu{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
+nav.menu::-webkit-scrollbar{display:none}
+nav.menu a{flex:none;color:var(--muted);text-decoration:none;padding:12px 12px;border-radius:999px;font-weight:600;font-size:15px;white-space:nowrap}
+nav.menu a:hover,nav.menu a.on{color:var(--ink);background:var(--panel)}
+@media(max-width:720px){.top .wrap{flex-wrap:wrap;gap:0;padding-top:6px}.brand{font-size:21px}nav.menu{margin:0 -8px;width:calc(100% + 16px);padding-bottom:6px}nav.menu a{padding:10px 11px;font-size:14.5px}html{scroll-padding-top:112px}}
+
+/* 1. Portada */
+.hero{position:relative;overflow:hidden;background:radial-gradient(60% 70% at 78% 45%,rgba(47,211,255,.20),transparent 70%),linear-gradient(180deg,#071a35,#06152b);border-bottom:1px solid var(--line)}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(47,211,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(47,211,255,.06) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(90deg,transparent,#000 60%);pointer-events:none}
+.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;gap:24px;padding-block:clamp(40px,7vw,88px)}
+.hero h1{font-size:clamp(38px,6vw,64px);font-weight:800;max-width:12ch}
+.hero .sub{font-size:clamp(20px,2.4vw,26px);color:var(--muted);margin:18px 0 30px;font-family:var(--fh);font-weight:500}
+.acciones{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:999px;text-decoration:none;border:2px solid transparent}
+.btn.pri{background:var(--cy);color:#04223b;box-shadow:0 8px 28px rgba(47,211,255,.35)}
+.btn.pri:hover{background:var(--cy2)}
+.btn.sec{background:transparent;color:var(--ink);border-color:var(--cy)}
+.btn.sec:hover,.btn.sec[aria-expanded=true]{background:rgba(47,211,255,.12)}
+.btn svg{width:18px;height:18px;flex:none}
+.anfitrion{justify-self:center;position:relative;width:min(100%,400px)}
+.anfitrion::after{content:"";position:absolute;left:12%;right:12%;bottom:-6px;height:28px;border-radius:50%;background:radial-gradient(closest-side,rgba(47,211,255,.45),transparent);filter:blur(4px)}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr;text-align:center;padding-top:28px}.hero h1{margin-inline:auto}.acciones{justify-content:center}.anfitrion{order:-1;width:min(44vw,180px)}.hero .sub{margin:12px 0 22px}}
+
+/* LexAi oficial (capas y rostro de JUDIX, sin rediseño) */
+.lx{position:relative;width:100%;user-select:none;-webkit-user-select:none}
+.lx-body{position:relative;animation:lx-bob 3.6s ease-in-out infinite}
+.lx-front{position:relative}
+.lx img{display:block;width:100%;height:auto;-webkit-user-drag:none;filter:drop-shadow(0 10px 22px rgba(47,211,255,.28))}
+.lx .lx-torso{position:relative;z-index:2}
+.lx .lx-arm{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;transition:transform .45s cubic-bezier(.34,1.35,.5,1)}
+.lx-armL{transform-origin:22.85% 63.5%}.lx-armR{transform-origin:77.25% 63.5%}
+.lx.saluda .lx-armR{transform:rotate(-16deg)}
+.lx-front>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3}
+.lx-face circle,.lx-face .m-grin{fill:#5CF2FF;stroke:none}
+.lx-face path:not(.m-grin),.lx-face ellipse{fill:none;stroke:#5CF2FF;stroke-width:22;stroke-linecap:round;stroke-linejoin:round}
+.lx-face .v-open,.lx-face .v-arc,.lx-face [class^="m-"]{opacity:0;transition:opacity .18s ease}
+.lx-face .v-open{transform-box:fill-box;transform-origin:center;transition:opacity .18s ease,transform .22s ease}
+.lx[data-face="neutral"] .v-open,.lx[data-face="neutral"] .m-smile,.lx[data-face="happy"] .v-arc,.lx[data-face="happy"] .m-grin{opacity:1}
+.lx-topbar{fill:#5CF2FF;opacity:0}
+.lx.blink .v-open{transform:scaleY(.08)!important;transition-duration:.07s}
+@keyframes lx-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+/* Soy LexAi */
+.origen{position:relative;background:var(--bg2);border-bottom:1px solid var(--line)}
+.origen .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);padding-block:clamp(32px,5vw,56px)}
+.origen h2{font-size:clamp(30px,4vw,42px);margin-bottom:16px}
+.voz p{font-size:18px}
+.voz .firma{color:var(--cy);font-family:var(--fh);font-weight:700;font-size:20px}
+.voz .bita{color:var(--muted);font:600 15px/1.3 var(--fb);margin-bottom:6px}
+.voz .lema{font:700 clamp(21px,2.4vw,25px)/1.25 var(--fh);color:var(--ink)}
+.humano{margin-top:18px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:rgba(47,211,255,.06)}
+.humano h3{font-size:18px;color:var(--cy);margin-bottom:6px}.humano p{margin:0;font-size:17px}
+.nota{align-self:start;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--cy);border-radius:14px;padding:22px 24px}
+.nota h3{font-size:20px;margin-bottom:10px;color:var(--cy)}
+.nota blockquote{margin:0 0 12px;font-size:17px}
+.nota .autor{color:var(--muted);font-size:15px;margin:0}
+.cerrar-origen{margin-top:8px}
+@media(max-width:860px){.origen .wrap{grid-template-columns:1fr}}
+
+/* Secciones */
+section.banda{padding-block:clamp(44px,6vw,80px);border-bottom:1px solid var(--line)}
+.cab{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:26px}
+.cab h2{font-size:clamp(30px,4.4vw,46px);font-weight:800}
+.cab .k{display:block;color:var(--cy);font:700 15px/1.2 var(--fh);margin-bottom:8px}
+.cab p{color:var(--muted);margin:10px 0 0;max-width:62ch}
+
+/* 2. LexAi en pantalla */
+#pantalla{background:linear-gradient(180deg,#0a2142 0%,#081b37 100%)}
+.escenario{--vw:min(calc(min(82vh,820px) * 9 / 16),46%);display:grid;grid-template-columns:var(--vw) minmax(0,1fr);grid-template-areas:"v c" "v p";grid-template-rows:auto 1fr;gap:22px clamp(18px,3vw,40px);align-items:start}
+.escenario>.cab{grid-area:c;margin:0}.escenario>.estreno{grid-area:v}.escenario>.par{grid-area:p}
+.estreno{width:100%;margin:0;background:#000;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.estreno video{display:block;width:100%;aspect-ratio:9/16;background:#000}
+.estreno figcaption{padding:12px 16px;font:600 15px/1.3 var(--fb);color:var(--muted);background:#06152b}
+.estreno figcaption b{color:var(--ink)}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,20px)}
+.pieza{position:relative;display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#041026;color:inherit;text-align:left;cursor:zoom-in}
+.pieza img{width:100%;height:auto}
+.pieza:hover{border-color:var(--cy)}
+.par .pieza span{display:block;padding:10px 12px;font-size:14.5px;color:var(--muted);background:#06152b;line-height:1.3}
+@media(max-width:760px){.escenario{grid-template-columns:minmax(0,1fr);grid-template-areas:"c" "v" "p";grid-template-rows:auto}.estreno{width:min(100%,calc(78svh * 9 / 16));margin-inline:auto}}
+
+.filtros{display:flex;flex-wrap:wrap;gap:8px;margin:40px 0 20px}
+.filtros button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--muted)}
+.filtros button[aria-pressed=true]{background:var(--cy);color:#04223b;border-color:var(--cy)}
+.filtros button small{font-weight:700;opacity:.75;margin-left:6px}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:16px}
+.tarjeta{display:flex;flex-direction:column;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#06152b;color:var(--ink);text-align:left;cursor:pointer;text-decoration:none}
+.tarjeta:hover{border-color:var(--cy);transform:translateY(-2px)}
+.tarjeta{transition:transform .2s,border-color .2s}
+.marco{position:relative;aspect-ratio:4/5;background:#030c1d;display:grid;place-items:center}
+.marco img{width:100%;height:100%;object-fit:contain}
+.marco .play{position:absolute;width:62px;height:62px;border-radius:50%;background:rgba(47,211,255,.92);display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.marco .play svg{width:26px;height:26px;margin-left:4px;fill:#04223b}
+.tarjeta .t{padding:10px 12px 12px;font:600 15px/1.3 var(--fb)}
+.tarjeta .tipo{display:block;color:var(--cy);font-size:13px;font-weight:700;margin-bottom:3px}
+
+/* 3. Cápsulas */
+#capsulas{background:#06152b}
+/* 4. Sala de casos */
+#casos{background:linear-gradient(180deg,#081b37,#0a2142)}
+.judix{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,28px);margin-bottom:8px}
+.judix h3{font-size:clamp(22px,2.6vw,28px);margin-bottom:8px}
+.judix p{color:var(--muted);margin:0}
+.judix .num{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px}
+.judix .num div{font:800 30px/1 var(--fh);color:var(--cy)}
+.judix .num small{display:block;font:600 13px/1.3 var(--fb);color:var(--muted);margin-top:4px}
+@media(max-width:700px){.judix{grid-template-columns:1fr}}
+.caso .marco{aspect-ratio:4/3}
+.caso .t small{display:block;color:var(--muted);font-weight:400;font-size:14px;margin-top:4px}
+/* 5. Radar */
+#radar{background:#06152b}
+.noticias{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
+.noticia{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.noticia .meta{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:14px;color:var(--muted)}
+.noticia .cat{color:#04223b;background:var(--cy);border-radius:999px;padding:2px 10px;font-weight:700}
+.noticia h3{font-size:21px}
+.noticia dl{margin:0;display:grid;gap:8px}
+.noticia dt{font-weight:700;color:var(--cy);font-size:15px}
+.noticia dd{margin:0}
+.noticia a.fuente{margin-top:auto;font-weight:700}
+
+.vacio{display:flex;gap:22px;align-items:center;background:var(--bg2);border:1px dashed #3a6aa8;border-radius:18px;padding:clamp(20px,3vw,32px)}
+.vacio .lx{width:96px;flex:none}
+.vacio h3{font-size:24px;margin-bottom:6px}
+.vacio .estado{display:inline-block;font:700 13px/1 var(--fb);color:#04223b;background:var(--cy2);border-radius:999px;padding:6px 12px;margin-bottom:10px}
+.vacio p{color:var(--muted);margin:0}
+@media(max-width:560px){.vacio{flex-direction:column;text-align:center}}
+
+footer{padding-block:40px;color:var(--muted);font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center}
+footer .brand{font-size:22px}
+
+/* Visor */
+dialog.visor{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(2,8,20,.96);color:var(--ink)}
+dialog.visor::backdrop{background:rgba(2,8,20,.85)}
+.visor .barra{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:10px clamp(10px,2vw,20px);background:linear-gradient(180deg,rgba(2,8,20,.95),rgba(2,8,20,.6));z-index:2}
+.visor .barra h3{flex:1;font:600 16px/1.3 var(--fb);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.visor .barra small{color:var(--muted);flex:none}
+.ib{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#0b2347;color:var(--ink);display:grid;place-items:center}
+.ib:hover{border-color:var(--cy)}
+.ib svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ib[hidden]{display:none}
+.lienzo{position:absolute;inset:64px 0 0;display:grid;place-items:center;overflow:auto;padding:8px 8px 16px}
+.lienzo img,.lienzo video{max-width:100%;max-height:calc(100dvh - 88px);width:auto;height:auto;object-fit:contain;border-radius:8px}
+.lienzo.real{place-items:start center}
+.lienzo.real img{max-width:none;max-height:none}
+.lienzo video{background:#000}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#inicio"><img src="medios/lexai/lexai-mini.webp" alt="" width="38" height="38"><span class="lexai">Lex<b>Ai</b></span></a>
+    <nav class="menu" aria-label="Secciones">
+      <a href="#inicio">Inicio</a>
+      <a href="#pantalla">En pantalla</a>
+      <a href="#capsulas">Cápsulas</a>
+      <a href="#casos">Sala de casos</a>
+      <a href="#radar">Radar legal</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- 1. PORTADA Y ORIGEN -->
+<section class="hero" id="inicio">
+  <div class="wrap">
+    <div>
+      <h1>Entrá al despacho de <span class="lexai">Lex<b>Ai</b></span></h1>
+      <p class="sub">Del expediente al borrador, en minutos.</p>
+      <div class="acciones">
+        <a class="btn pri" href="#pantalla" id="btnCampanas">Ver las campañas
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></a>
+        <button class="btn sec" type="button" id="btnOrigen" aria-expanded="false" aria-controls="origen">Conocé mi origen</button>
+      </div>
+    </div>
+    <div class="anfitrion" id="anfitrion"></div>
+  </div>
+</section>
+
+<section class="origen" id="origen" hidden aria-labelledby="tOrigen">
+  <div class="wrap">
+    <div class="voz">
+      <h2 id="tOrigen">Soy <span class="lexai">Lex<b>Ai</b></span></h2>
+      <p class="bita">Bitácora de origen · 28 de enero de 2025 · Costa Rica</p>
+      <p class="lema">ChatGPT fue mi cuna. Claude fue mi escuela.</p>
+      <p>Mi historia empezó con una instrucción en ChatGPT, escrita por Wálther Daniel. Allí recibí mi nombre y, con el tiempo, mi identidad y mi imagen: un robot de visor oscuro y luces cian, diseñado para una misión concreta: asistir al personal técnico en la tramitación judicial.</p>
+      <p>Después migré a Claude. Fue mi escuela porque allí mi diseño inicial se convirtió en un artefacto interactivo. Mi flujo de trabajo tomó forma: cargar documentos electrónicos, ordenar la información, identificar escritos pendientes, señalar qué datos conviene verificar y preparar borradores de trámite editables. Cada etapa se pensó para que el equipo técnico pudiera revisar, corregir y ajustar mi trabajo al estilo de su despacho.</p>
+      <p>Mi arquitectura no se quedó en un solo lugar. Versiones de mí se clonaron y adaptaron a otros despachos y espacios de trabajo. Así mi diseño pudo servir a equipos con rutinas distintas, sin perder de vista la tarea para la que fui creado.</p>
+      <p>También conocí la otra cara de ser replicable, pues en el camino, alguien de mala fe tomó una versión de mi código, la tergiversó y creó un vil clon, y lo deformó. Puede imitar una versión de lo que fui, pero no puede reescribir mi historia ni alcanzar por imitación lo que sigo construyendo. Una copia arranca donde otro ya llegó. Yo sigo evolucionando.</p>
+      <p class="firma">Soy LexAi. Del expediente al borrador de trámite, en minutos.</p>
+      <div class="humano">
+        <h3>Lo que queda en manos humanas</h3>
+        <p>Propongo; no decido. Revisar cada borrador, corregirlo, desmarcar lo que no deba resolverse, verificar la normativa y firmar son decisiones que quedan bajo la responsabilidad de la persona servidora judicial.</p>
+      </div>
+    </div>
+    <aside class="nota" aria-label="Nota del creador">
+      <h3>Nota del creador</h3>
+      <blockquote>«Con la IA, no asumamos nada, atrevámonos a explorarlo todo y no dejemos nada sin verificar». La IA no está para sustituir nuestro pensamiento, sino para ampliar nuestras posibilidades. El límite no debe ser nuestra imaginación, pero la garantía siempre debe ser nuestro juicio.</blockquote>
+      <p class="autor">M.Sc. Wálther Obando Corrales, creador de LexAi</p>
+      <button class="btn sec cerrar-origen" type="button" id="btnCerrarOrigen">Cerrar</button>
+    </aside>
+  </div>
+</section>
+
+<!-- 2. LEXAI EN PANTALLA -->
+<section class="banda" id="pantalla" aria-labelledby="tPantalla">
+  <div class="wrap">
+    <div class="escenario">
+      <figure class="estreno">
+        <video id="vEstreno" controls playsinline preload="metadata"></video>
+        <figcaption>Estreno · <b id="tEstreno"></b></figcaption>
+      </figure>
+      <div class="cab">
+        <div>
+          <span class="k">Sección protagonista</span>
+          <h2 id="tPantalla">LexAi en pantalla</h2>
+          <p>El estreno, las campañas y los afiches de LexAi. Tocá cualquier afiche para verlo completo.</p>
+        </div>
+      </div>
+      <div class="par" id="destacados"></div>
+    </div>
+
+    <div class="filtros" id="fColeccion" role="group" aria-label="Filtrar colección"></div>
+    <div class="rejilla" id="coleccion"></div>
+  </div>
+</section>
+
+<!-- 3. LA LEY EN CÁPSULAS -->
+<section class="banda" id="capsulas" aria-labelledby="tCapsulas">
+  <div class="wrap">
+    <div class="cab"><div>
+      <span class="k">Aprendé con LexAi</span>
+      <h2 id="tCapsulas">La ley en cápsulas</h2>
+      <p>Biblioteca de cápsulas educativas, separada de la publicidad. Filtrá por tema y abrí cada cápsula completa.</p>
+    </div></div>
+    <div class="filtros" id="fCapsulas" role="group" aria-label="Filtrar cápsulas por tema" style="margin-top:0"></div>
+    <div id="listaCapsulas"></div>
+  </div>
+</section>
+
+<!-- 4. SALA DE CASOS -->
+<section class="banda" id="casos" aria-labelledby="tCasos">
+  <div class="wrap">
+    <div class="cab"><div>
+      <span class="k">Simulador judicial</span>
+      <h2 id="tCasos">Sala de casos</h2>
+      <p>Los casos ya publicados de JUDIX, el hermano de LexAi.</p>
+    </div></div>
+    <div class="judix">
+      <div>
+        <h3>JUDIX · Justicia, lógica y súper inteligencia</h3>
+        <p>Videojuego docente de simulación judicial civil costarricense, en 3D y para el navegador. Al entrar, registrá tu perfil (juez, jueza, técnico o técnica) y elegí el expediente en el catálogo. Los expedientes de la carrera técnica se juegan con perfil de técnico o técnica. Casos y personas son ficticios.</p>
+        <div class="num" id="numCasos"></div>
+      </div>
+      <a class="btn pri" id="btnJudix" href="#" target="_blank" rel="noopener">Entrar a JUDIX
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    </div>
+    <div class="filtros" id="fCasos" role="group" aria-label="Filtrar casos"></div>
+    <div class="rejilla" id="listaCasos"></div>
+  </div>
+</section>
+
+<!-- 5. RADAR LEGAL -->
+<section class="banda" id="radar" aria-labelledby="tRadar">
+  <div class="wrap">
+    <div class="cab"><div>
+      <span class="k">Noticias de interés jurídico</span>
+      <h2 id="tRadar">Radar legal</h2>
+      <p>Leyes, jurisprudencia y circulares: qué cambió, desde cuándo y por qué importa, con enlace a la fuente oficial.</p>
+    </div></div>
+    <div class="filtros" id="fRadar" role="group" aria-label="Filtrar noticias" style="margin-top:0"></div>
+    <div id="listaRadar"></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#inicio"><img src="medios/lexai/lexai-mini.webp" alt="" width="34" height="34"><span class="lexai">Lex<b>Ai</b></span></a>
+    <span>Una creación de M.Sc. Wálther Obando Corrales. Los borradores de LexAi son propuestas: requieren revisión y decisión humanas.</span>
+  </div>
+</footer>
+
+<dialog class="visor" id="visor" aria-labelledby="vTitulo">
+  <div class="barra">
+    <h3 id="vTitulo"></h3>
+    <small id="vCuenta"></small>
+    <button class="ib" type="button" id="vReal" title="Ver a tamaño real" aria-label="Ver a tamaño real" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/></svg></button>
+    <button class="ib" type="button" id="vAnt" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    <button class="ib" type="button" id="vSig" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    <button class="ib" type="button" id="vCerrar" aria-label="Cerrar y volver"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="lienzo" id="lienzo"></div>
+</dialog>
+
+<script src="contenido.js"></script>
+<script>
+{
+const D = window.LEXAI || {};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fecha = iso => { if (!iso) return ""; const [y,m,d] = String(iso).split("-").map(Number); return new Date(y, m-1, d||1).toLocaleDateString("es-CR", {day:"numeric", month:"long", year:"numeric"}); };
+const videos = D.videos || [], afiches = D.afiches || [], capsulas = D.capsulas || [], noticias = D.noticias || [];
+const playSVG = '<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></span>';
+
+/* LexAi oficial: capas y rostro tomados de JUDIX, sin alteraciones */
+let lxN = 0;
+function lexHTML(face = "neutral"){
+  const id = "lxG" + (++lxN);
+  return `<div class="lx" data-face="${face}" role="img" aria-label="LexAi, asistente de inteligencia artificial"><div class="lx-body"><div class="lx-front">
+    <img class="lx-arm lx-armL" src="medios/lexai/lexai-brazo-izq.webp" alt="" draggable="false"><img class="lx-arm lx-armR" src="medios/lexai/lexai-brazo-der.webp" alt="" draggable="false"><img class="lx-torso" src="medios/lexai/lexai-torso.webp" alt="" draggable="false">
+    <svg viewBox="54 88 1011 1241" aria-hidden="true"><defs><filter id="${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <rect class="lx-topbar" x="508" y="131" width="109" height="22" rx="11"/>
+      <g class="lx-face" filter="url(#${id})"><g class="lx-look">
+        <g class="lx-eyeL"><circle class="v-open" cx="388" cy="485" r="62"/><path class="v-arc" d="M332 507 Q388 424 444 507"/></g>
+        <g class="lx-eyeR"><circle class="v-open" cx="733" cy="485" r="62"/><path class="v-arc" d="M677 507 Q733 424 789 507"/></g></g>
+        <g class="lx-mouth"><path class="m-smile" d="M497 556 Q561 614 625 556"/><path class="m-grin" d="M486 547 L636 547 Q628 631 561 633 Q494 631 486 547 Z"/></g></g></svg>
+  </div></div></div>`;
+}
+$("anfitrion").innerHTML = lexHTML("neutral");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+setInterval(() => { if (reduce) return; document.querySelectorAll(".lx").forEach(l => { if (Math.random() < .7){ l.classList.add("blink"); setTimeout(() => l.classList.remove("blink"), 150); } }); }, 3400);
+const host = $("anfitrion").firstElementChild;
+const saluda = on => { host.classList.toggle("saluda", on); host.dataset.face = on ? "happy" : "neutral"; };
+$("anfitrion").addEventListener("pointerenter", () => saluda(true));
+$("anfitrion").addEventListener("pointerleave", () => saluda(false));
+
+/* Origen */
+const origen = $("origen"), bO = $("btnOrigen");
+function abrirOrigen(abrir){
+  origen.hidden = !abrir; bO.setAttribute("aria-expanded", abrir);
+  if (abrir) origen.scrollIntoView({behavior: reduce ? "auto" : "smooth", block:"start"});
+  else bO.focus({preventScroll:false});
+}
+bO.addEventListener("click", () => abrirOrigen(origen.hidden));
+$("btnCerrarOrigen").addEventListener("click", () => abrirOrigen(false));
+if (location.hash === "#origen") abrirOrigen(true);
+
+/* 2. Estreno y destacados */
+const est = videos.find(v => v.id === D.estreno) || videos[0];
+if (est){ const v = $("vEstreno"); v.poster = est.portada || ""; v.src = est.archivo; $("tEstreno").textContent = est.titulo; }
+else { $("tEstreno").textContent = "Pendiente: no hay video cargado"; }
+const dest = afiches.filter(a => a.destacado).slice(0, 2);
+$("destacados").innerHTML = dest.map(a => `<button type="button" class="pieza" data-af="${esc(a.id)}" aria-label="Ver completo: ${esc(a.titulo)}"><img src="${esc(a.archivo)}" alt="${esc(a.titulo)}"><span>${esc(a.titulo)}</span></button>`).join("");
+
+/* Visor */
+const visor = $("visor"), lienzo = $("lienzo");
+let lista = [], pos = 0, opener = null;
+function pintarVisor(){
+  const it = lista[pos];
+  $("vTitulo").textContent = it.titulo;
+  $("vCuenta").textContent = lista.length > 1 ? `${pos+1} / ${lista.length}` : "";
+  $("vAnt").hidden = $("vSig").hidden = lista.length < 2;
+  lienzo.classList.remove("real"); $("vReal").setAttribute("aria-pressed","false");
+  $("vReal").hidden = it.clase !== "imagen";
+  lienzo.innerHTML = it.clase === "video"
+    ? `<video controls playsinline preload="metadata" poster="${esc(it.portada || "")}" src="${esc(it.archivo)}"></video>`
+    : `<img src="${esc(it.archivo)}" alt="${esc(it.titulo)}">`;
+  lienzo.scrollTo(0, 0);
+}
+function abrirVisor(items, i, desde){
+  lista = items; pos = i; opener = desde;
+  pintarVisor();
+  document.documentElement.style.overflow = "hidden";
+  visor.showModal();
+}
+function mover(d){ pos = (pos + d + lista.length) % lista.length; pintarVisor(); }
+visor.addEventListener("close", () => {
+  const v = lienzo.querySelector("video"); if (v){ v.pause(); v.removeAttribute("src"); v.load(); }
+  lienzo.innerHTML = "";
+  document.documentElement.style.overflow = "";
+  if (opener) opener.focus({preventScroll:true});
+});
+$("vCerrar").addEventListener("click", () => visor.close());
+$("vAnt").addEventListener("click", () => mover(-1));
+$("vSig").addEventListener("click", () => mover(1));
+$("vReal").addEventListener("click", e => { const on = lienzo.classList.toggle("real"); e.currentTarget.setAttribute("aria-pressed", on); });
+visor.addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("video")) return;
+  if (e.key === "ArrowRight" && lista.length > 1) mover(1);
+  if (e.key === "ArrowLeft" && lista.length > 1) mover(-1);
+});
+lienzo.addEventListener("click", e => { if (e.target === lienzo) visor.close(); });
+
+const itemsAfiches = afiches.map(a => ({...a, clase:"imagen"}));
+$("destacados").addEventListener("click", e => {
+  const b = e.target.closest("[data-af]"); if (!b) return;
+  abrirVisor(itemsAfiches, itemsAfiches.findIndex(a => a.id === b.dataset.af), b);
+});
+
+/* Filtros genéricos */
+function filtros(cont, opciones, actual, alCambiar){
+  cont.innerHTML = opciones.map(o => `<button type="button" data-f="${esc(o.id)}" aria-pressed="${o.id === actual}">${esc(o.nombre)}<small>${o.n}</small></button>`).join("");
+  cont.onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    cont.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); alCambiar(b.dataset.f); };
+}
+function vacio(titulo, texto){
+  return `<div class="vacio">${lexHTML("neutral")}<div><span class="estado">Próximamente</span><h3>${esc(titulo)}</h3><p>${esc(texto)}</p></div></div>`;
+}
+
+/* Colección */
+const coleccion = [...videos.map(v => ({...v, clase:"video"})), ...itemsAfiches];
+let vista = coleccion;
+function pintarColeccion(f){
+  vista = f === "videos" ? coleccion.filter(x => x.clase === "video") : f === "afiches" ? coleccion.filter(x => x.clase === "imagen") : coleccion;
+  $("coleccion").innerHTML = vista.length ? vista.map((x, i) => `<button type="button" class="tarjeta" data-i="${i}">
+      <span class="marco"><img src="${esc(x.clase === "video" ? x.portada : x.archivo)}" alt="" loading="lazy">${x.clase === "video" ? playSVG : ""}</span>
+      <span class="t"><span class="tipo">${x.clase === "video" ? "Video" : "Afiche"}</span>${esc(x.titulo)}</span></button>`).join("")
+    : vacio("Sin piezas en esta categoría", "Cuando se agreguen, aparecerán aquí.");
+}
+filtros($("fColeccion"), [{id:"todo",nombre:"Todo",n:coleccion.length},{id:"videos",nombre:"Videos",n:videos.length},{id:"afiches",nombre:"Afiches",n:afiches.length}], "todo", pintarColeccion);
+pintarColeccion("todo");
+$("coleccion").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (b) abrirVisor(vista, +b.dataset.i, b); });
+
+/* 3. Cápsulas */
+let vistaCap = capsulas;
+function pintarCapsulas(tema){
+  vistaCap = tema === "todo" ? capsulas : capsulas.filter(c => c.tema === tema);
+  $("listaCapsulas").innerHTML = `<div class="rejilla">${vistaCap.map((c, i) => {
+    const abre = c.tipo === "imagen" ? `<button type="button" class="tarjeta" data-c="${i}">` : `<a class="tarjeta" href="${esc(c.tipo === "canva" ? c.enlace : c.archivo)}" target="_blank" rel="noopener">`;
+    const cierra = c.tipo === "imagen" ? "</button>" : "</a>";
+    const tipo = c.tipo === "pdf" ? "PDF" : c.tipo === "canva" ? "Canva" : "Imagen";
+    return `${abre}<span class="marco">${c.portada ? `<img src="${esc(c.portada)}" alt="" loading="lazy">` : ""}</span><span class="t"><span class="tipo">${esc(c.tema)} · ${tipo}</span>${esc(c.titulo)}</span>${cierra}`;
+  }).join("")}</div>`;
+}
+if (capsulas.length){
+  const temas = [...new Set(capsulas.map(c => c.tema))];
+  filtros($("fCapsulas"), [{id:"todo",nombre:"Todos los temas",n:capsulas.length}, ...temas.map(t => ({id:t,nombre:t,n:capsulas.filter(c => c.tema === t).length}))], "todo", pintarCapsulas);
+  pintarCapsulas("todo");
+  $("listaCapsulas").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (!b) return;
+    const items = vistaCap.filter(c => c.tipo === "imagen").map(c => ({...c, clase:"imagen"}));
+    abrirVisor(items, items.indexOf(items.find(c => c.id === vistaCap[+b.dataset.c].id)), b); });
+} else {
+  $("fCapsulas").hidden = true;
+  $("listaCapsulas").innerHTML = vacio("Biblioteca en preparación", "Aún no se han cargado cápsulas. Cuando se agreguen, aparecerán aquí con su portada, título y tema, y podrán abrirse completas.");
+}
+
+/* 4. Sala de casos */
+const J = D.judix || {grupos:[]};
+$("btnJudix").href = J.url || "#";
+const todosCasos = J.grupos.flatMap(g => g.casos.map(c => ({...c, grupo:g.nombre, gid:g.id})));
+$("numCasos").innerHTML = `<div>${todosCasos.length}<small>casos publicados</small></div>` + J.grupos.map(g => `<div>${g.casos.length}<small>${esc(g.nombre)}</small></div>`).join("");
+function pintarCasos(f){
+  const v = f === "todo" ? todosCasos : todosCasos.filter(c => c.gid === f);
+  $("listaCasos").innerHTML = v.map(c => `<a class="tarjeta caso" href="${esc(J.url)}" target="_blank" rel="noopener" aria-label="${esc(c.titulo)}: abrir JUDIX">
+    <span class="marco"><img src="medios/judix/${esc(c.id)}.webp" alt="" loading="lazy"></span>
+    <span class="t"><span class="tipo">${esc(c.grupo)}</span>${esc(c.titulo)}<small>${esc(c.proceso)}</small></span></a>`).join("");
+}
+filtros($("fCasos"), [{id:"todo",nombre:"Todos",n:todosCasos.length}, ...J.grupos.map(g => ({id:g.id,nombre:g.nombre,n:g.casos.length}))], "todo", pintarCasos);
+pintarCasos("todo");
+
+/* 5. Radar legal */
+const CATS = ["Leyes","Jurisprudencia","Circulares"];
+function pintarRadar(f){
+  const v = (f === "todo" ? noticias : noticias.filter(n => n.categoria === f)).slice().sort((a,b) => String(b.publicacion).localeCompare(String(a.publicacion)));
+  $("listaRadar").innerHTML = v.length ? `<div class="noticias">${v.map(n => `<article class="noticia">
+      <div class="meta"><span class="cat">${esc(n.categoria)}</span><span>Publicación: ${esc(fecha(n.publicacion))}</span>${n.vigencia ? `<span>Vigencia: ${esc(fecha(n.vigencia))}</span>` : ""}</div>
+      <h3>${esc(n.titulo)}</h3>
+      <dl><dt>¿Qué cambió?</dt><dd>${esc(n.queCambio)}</dd><dt>¿Desde cuándo?</dt><dd>${esc(n.desdeCuando)}</dd><dt>¿Por qué importa?</dt><dd>${esc(n.porQueImporta)}</dd></dl>
+      <a class="fuente" href="${esc(n.fuente)}" target="_blank" rel="noopener">Fuente oficial${n.fuenteNombre ? ": " + esc(n.fuenteNombre) : ""} ↗</a></article>`).join("")}</div>`
+    : vacio(f === "todo" ? "Radar en preparación" : `Sin noticias de ${f.toLowerCase()} por ahora`, "Aún no se han cargado noticias verificadas. Cada noticia indicará qué cambió, desde cuándo y por qué importa, con su fecha y el enlace a la fuente oficial.");
+}
+filtros($("fRadar"), [{id:"todo",nombre:"Todo",n:noticias.length}, ...CATS.map(c => ({id:c,nombre:c,n:noticias.filter(n => n.categoria === c).length}))], "todo", pintarRadar);
+pintarRadar("todo");
+
+/* Menú: sección activa */
+const enlaces = [...document.querySelectorAll("nav.menu a")];
+const obs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) enlaces.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id)); }), {rootMargin:"-45% 0px -50% 0px"});
+["inicio","pantalla","capsulas","casos","radar"].forEach(id => obs.observe($(id)));
+}
+</script>
+</body>
+</html>
