@@ -18,6 +18,10 @@
 
 window.LEXAI = {
 
+  /* ---------- 1. Origen ----------
+     Pieza que acompaña la sección «Soy LexAi». */
+  acta: { titulo: "Bitácora de origen · Acta de nacimiento digital de LexAi", archivo: "medios/origen/acta-nacimiento-digital.webp" },
+
   /* ---------- 2. LexAi en pantalla ---------- */
 
   // Id del video de estreno (reproductor grande). Por defecto: el primer video adjunto.

@@ -84,7 +84,9 @@ nav.menu a:hover,nav.menu a.on{color:var(--ink);background:var(--panel)}
 .voz .lema{font:700 clamp(21px,2.4vw,25px)/1.25 var(--fh);color:var(--ink)}
 .humano{margin-top:18px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:rgba(47,211,255,.06)}
 .humano h3{font-size:18px;color:var(--cy);margin-bottom:6px}.humano p{margin:0;font-size:17px}
-.nota{align-self:start;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--cy);border-radius:14px;padding:22px 24px}
+.colOrigen{display:grid;gap:20px;align-content:start}
+.acta{margin:0}.acta figcaption{margin-top:8px;font-size:14.5px;color:var(--muted)}
+.nota{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--cy);border-radius:14px;padding:22px 24px}
 .nota h3{font-size:20px;margin-bottom:10px;color:var(--cy)}
 .nota blockquote{margin:0 0 12px;font-size:17px}
 .nota .autor{color:var(--muted);font-size:15px;margin:0}
@@ -229,12 +231,18 @@ dialog.visor::backdrop{background:rgba(2,8,20,.85)}
         <p>Propongo; no decido. Revisar cada borrador, corregirlo, desmarcar lo que no deba resolverse, verificar la normativa y firmar son decisiones que quedan bajo la responsabilidad de la persona servidora judicial.</p>
       </div>
     </div>
+    <div class="colOrigen">
+    <figure class="acta" id="acta" hidden>
+      <button type="button" class="pieza" id="btnActa" aria-label="Ver completa: Acta de nacimiento digital de LexAi"><img id="imgActa" src="" alt="Bitácora de origen: Acta de nacimiento digital de LexAi"></button>
+      <figcaption>Bitácora de origen · Acta de nacimiento digital. Tocá para verla completa.</figcaption>
+    </figure>
     <aside class="nota" aria-label="Nota del creador">
       <h3>Nota del creador</h3>
       <blockquote>«Con la IA, no asumamos nada, atrevámonos a explorarlo todo y no dejemos nada sin verificar». La IA no está para sustituir nuestro pensamiento, sino para ampliar nuestras posibilidades. El límite no debe ser nuestra imaginación, pero la garantía siempre debe ser nuestro juicio.</blockquote>
       <p class="autor">M.Sc. Wálther Obando Corrales, creador de LexAi</p>
       <button class="btn sec cerrar-origen" type="button" id="btnCerrarOrigen">Cerrar</button>
     </aside>
+    </div>
   </div>
 </section>
 
@@ -371,6 +379,12 @@ function abrirOrigen(abrir){
 bO.addEventListener("click", () => abrirOrigen(origen.hidden));
 $("btnCerrarOrigen").addEventListener("click", () => abrirOrigen(false));
 if (location.hash === "#origen") abrirOrigen(true);
+
+/* Acta de nacimiento digital */
+if (D.acta && D.acta.archivo){
+  $("acta").hidden = false; $("imgActa").src = D.acta.archivo;
+  $("btnActa").addEventListener("click", e => abrirVisor([{titulo: D.acta.titulo || "Acta de nacimiento digital", archivo: D.acta.archivo, clase:"imagen"}], 0, e.currentTarget));
+}
 
 /* 2. Estreno y destacados */
 const est = videos.find(v => v.id === D.estreno) || videos[0];
