@@ -105,6 +105,35 @@ window.LEXAI = {
   noticias: [
   ],
 
+  /* ---------- 5b. Radar legal · Noticias legales ----------
+     Notas de prensa, criterios y comentarios en formato de imagen. El orden de la lista es el orden en pantalla.
+     Para agregar una: subir la imagen a medios/noticias/ y añadir una línea con id, tema, titulo e imagen. */
+  noticiasLegales: [
+    { id: "nl-21", tema: "Jurisprudencia", titulo: "Sala Primera: el embarazo años después de una vasectomía no genera responsabilidad médica automática", imagen: "medios/noticias/21-jurisprudencia-vasectomia.png" },
+    { id: "nl-22", tema: "Responsabilidad profesional", titulo: "Mala asesoría legal: cuándo el abogado o notario debe indemnizar al cliente", imagen: "medios/noticias/22-mala-asesoria-legal.png" },
+    { id: "nl-23", tema: "Registral y catastral", titulo: "El número predial como fuente de indeterminación registral y catastral en las colindancias", imagen: "medios/noticias/23-numero-predial-colindancias.png" },
+    { id: "nl-24", tema: "Circular", titulo: "SENASA: identificación obligatoria de perros y gatos que se importen, exporten o transiten por Costa Rica", imagen: "medios/noticias/24-senasa-identificacion-perros-gatos.png" },
+    { id: "nl-25", tema: "Registral", titulo: "Traspasos pendientes: el bien no inscrito sigue expuesto a los embargos de los acreedores del antiguo dueño", imagen: "medios/noticias/25-traspasos-pendientes.png" },
+    { id: "nl-26", tema: "Inteligencia artificial", titulo: "Agentes de IA: la pregunta no es cuántos se tienen, sino cuánto valor generan", imagen: "medios/noticias/26-agentes-ia-valor.png" },
+    { id: "nl-27", tema: "Inteligencia artificial", titulo: "¿Quién responde cuando la IA comete un delito? El ataque a Hugging Face y los límites del derecho", imagen: "medios/noticias/27-ia-delito-hugging-face.png" },
+    { id: "nl-28", tema: "Inteligencia artificial", titulo: "Inteligencia artificial en Costa Rica: decidir las reglas antes de apurarse a adoptar", imagen: "medios/noticias/28-ia-futuro-distopico.png" },
+    { id: "nl-29", tema: "Arbitraje", titulo: "Arbitraje fracasa por falta de firma: la renuncia a los tribunales comunes exige voluntad inequívoca", imagen: "medios/noticias/29-arbitraje-falta-firma.png" },
+    { id: "nl-30", tema: "Tecnología judicial", titulo: "Primera audiencia judicial del Poder Judicial en el metaverso", imagen: "medios/noticias/30-audiencia-metaverso.png" },
+    { id: "nl-31", tema: "Cesión de créditos", titulo: "Cesión de deuda: el cesionario debe notificar al deudor antes del cobro judicial (art. 491 del Código de Comercio)", imagen: "medios/noticias/31-cesion-deuda-notificacion.png" },
+    { id: "nl-32", tema: "Cesión de créditos", titulo: "Sin notificación de la cesión, el deudor quedó libre de un cobro millonario por tarjeta de crédito (art. 1104 del Código Civil)", imagen: "medios/noticias/32-cesion-credito-tarjeta.png" },
+    { id: "nl-33", tema: "Derecho mercantil", titulo: "Escisiones de sociedades: el vacío legal que el juez debe integrar por analogía", imagen: "medios/noticias/33-ley-escisiones.png" },
+    { id: "nl-34", tema: "Cobro judicial", titulo: "Notificaciones de cobro judicial podrán llegar por correo electrónico", imagen: "medios/noticias/34-cobro-judicial-correo.png" },
+    { id: "nl-35", tema: "Jurisprudencia", titulo: "Sala Primera confirma el rechazo de pólizas a dueños de vehículos inscritos en Uber", imagen: "medios/noticias/35-polizas-uber.png" },
+    { id: "nl-36", tema: "Contratos", titulo: "Opción de compraventa incumplida: el caso que llegó a la Sala Primera y sus cláusulas esenciales", imagen: "medios/noticias/36-opcion-compraventa.png" },
+    { id: "nl-37", tema: "Ley", titulo: "Ley 10946: nueva competencia cautelar de los juzgados civiles sobre servicios digitales y comercio electrónico", imagen: "medios/noticias/37-ley-10946-servicios-digitales.png" },
+    { id: "nl-38", tema: "Notariado", titulo: "Más allá de la fe pública: el notariado hacia un enfoque de gestión de riesgos", imagen: "medios/noticias/38-notariado-debida-diligencia.png" },
+    { id: "nl-39", tema: "Derecho comparado", titulo: "Francia aprueba el derecho a la muerte asistida", imagen: "medios/noticias/39-muerte-asistida-francia.png" },
+    { id: "nl-40", tema: "Inteligencia artificial y derecho", titulo: "El código en la sombra: prompt injection, la instrucción que ningún juez puede leer", imagen: "medios/noticias/40-prompt-injection.png" }
+  ],
+
+  // Texto que acompaña las noticias legales (se muestra sobre la lista y al abrir cada noticia).
+  contactoNoticias: "¿Querés leer la noticia completa? Escribile a Wálther Daniel por los medios de contacto que ya conocés y con gusto te compartirá el texto íntegro.",
+
   /* ---------- 4. Sala de casos (JUDIX) ----------
      Casos ya publicados en JUDIX. Títulos y procesos tomados del propio juego. */
   judix: {

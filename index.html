@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>LexAi</title>
-<meta name="claude:search" content="Sitio de LexAi, robot y asistente de tramitación judicial costarricense. Muestra un video de estreno con afiches de campaña, una colección filtrable de videos y afiches que se abren completos, una biblioteca de cápsulas jurídicas que se abren página por página, una entrada a los casos del simulador JUDIX y un radar de noticias jurídicas. Diseño de despacho judicial en azul marino con acentos cian.">
+<meta name="claude:search" content="Sitio de LexAi, robot y asistente de tramitación judicial costarricense. Muestra un video de estreno con afiches de campaña, una colección filtrable de videos y afiches que se abren completos, una biblioteca de cápsulas jurídicas que se abren página por página, una entrada a los casos del simulador JUDIX y un radar legal con noticias jurídicas en imágenes. Diseño de despacho judicial en azul marino con acentos cian.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="LexAi: del expediente al borrador, en minutos. Campañas, cápsulas, sala de casos y radar legal.">
 <meta name="theme-color" content="#06152b">
@@ -95,9 +95,19 @@ nav.menu a:hover,nav.menu a.on{color:var(--ink);background:var(--panel)}
 
 /* Secciones */
 section.banda{padding-block:clamp(44px,6vw,80px);border-bottom:1px solid var(--line)}
-.cab{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:26px}
-.cab h2{font-size:clamp(30px,4.4vw,46px);font-weight:800}
-.cab .k{display:block;color:var(--cy);font:700 15px/1.2 var(--fh);margin-bottom:8px}
+.cab{position:relative;display:flex;align-items:center;gap:clamp(14px,2vw,22px);margin-bottom:30px;padding-bottom:22px}
+.cab::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,var(--cy),rgba(47,211,255,.25) 35%,transparent)}
+.cab h2{font-size:clamp(32px,4.6vw,50px);font-weight:800;text-shadow:0 0 28px rgba(47,211,255,.22)}
+.cab .k{display:inline-flex;align-items:center;gap:8px;color:var(--cy);font:700 15px/1.2 var(--fh);margin-bottom:8px}
+.cab .k::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--cy2);box-shadow:0 0 10px var(--cy2)}
+.ico{flex:none;display:grid;place-items:center;width:clamp(54px,6vw,72px);aspect-ratio:1;border-radius:18px;background:linear-gradient(145deg,#12376b,#081a36);border:1px solid rgba(47,211,255,.55);box-shadow:0 0 0 4px rgba(47,211,255,.07),0 10px 30px rgba(0,0,0,.35),inset 0 0 18px rgba(47,211,255,.18)}
+.ico svg{width:52%;height:52%;fill:none;stroke:var(--cy2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(92,242,255,.55))}
+.ico.radar .punto{fill:var(--cy2)}
+.ico.radar .barrido{transform-origin:12px 12px;animation:barrido 4s linear infinite}
+@keyframes barrido{to{transform:rotate(360deg)}}
+.ico-lex img{width:70%;height:auto}
+.cabOrigen{margin-bottom:18px}
+@media(max-width:520px){.cab{align-items:flex-start}}
 .cab p{color:var(--muted);margin:10px 0 0;max-width:62ch}
 
 /* 2. LexAi en pantalla */
@@ -156,6 +166,13 @@ section.banda{padding-block:clamp(44px,6vw,80px);border-bottom:1px solid var(--l
 .noticia dd{margin:0}
 .noticia a.fuente{margin-top:auto;font-weight:700}
 
+.contactoNL{display:flex;gap:14px;align-items:center;background:linear-gradient(90deg,rgba(47,211,255,.12),rgba(47,211,255,.03));border:1px solid rgba(47,211,255,.45);border-radius:14px;padding:14px 18px;margin:0 0 18px}
+.contactoNL svg{flex:none;width:28px;height:28px;fill:none;stroke:var(--cy2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.contactoNL p{margin:0}
+.subt{display:flex;align-items:center;gap:10px;font:800 24px/1.2 var(--fh);margin:34px 0 14px}
+.subt small{font:600 14px/1 var(--fb);color:#04223b;background:var(--cy);border-radius:999px;padding:5px 10px}
+.nl .marco{aspect-ratio:3/5}
+.nl .t{font-size:14.5px}
 .vacio{display:flex;gap:22px;align-items:center;background:var(--bg2);border:1px dashed #3a6aa8;border-radius:18px;padding:clamp(20px,3vw,32px)}
 .vacio .lx{width:96px;flex:none}
 .vacio h3{font-size:24px;margin-bottom:6px}
@@ -182,6 +199,11 @@ dialog.visor::backdrop{background:rgba(2,8,20,.85)}
 .lienzo.real{place-items:start center}
 .lienzo.real img{max-width:none;max-height:none}
 .lienzo video{background:#000}
+.pieVisor{position:absolute;left:0;right:0;bottom:0;padding:12px clamp(12px,3vw,24px);background:linear-gradient(0deg,rgba(2,8,20,.98),rgba(2,8,20,.85));border-top:1px solid rgba(47,211,255,.35);color:var(--ink);font-size:15px;text-align:center;z-index:2}
+.pieVisor[hidden]{display:none}
+.visor.conPie .lienzo{bottom:var(--pie,70px)}
+.visor.conPie .lienzo img{max-height:calc(100dvh - 88px - var(--pie,70px))}
+@media(max-width:600px){.rejilla{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tarjeta .t{padding:8px 9px 10px;font-size:14px}.pieVisor{font-size:14px;padding:10px 12px}}
 .lienzo.doc{place-items:start center;padding:12px 10px 28px}
 .hojas{display:grid;gap:14px;width:min(100%,880px)}
 .lienzo .hojas img{width:100%;max-width:100%;max-height:none;border-radius:6px;background:#fff}
@@ -230,7 +252,7 @@ body.cubierto img:not(.lx img),body.cubierto video{filter:blur(28px) brightness(
 <section class="origen" id="origen" hidden aria-labelledby="tOrigen">
   <div class="wrap">
     <div class="voz">
-      <h2 id="tOrigen">Soy <span class="lexai">Lex<b>Ai</b></span></h2>
+      <div class="cab cabOrigen"><span class="ico ico-lex" aria-hidden="true"><img src="medios/lexai/lexai-mini.webp" alt="" draggable="false"></span><div><span class="k">Conocé mi origen</span><h2 id="tOrigen">Soy <span class="lexai">Lex<b>Ai</b></span></h2></div></div>
       <p class="bita">Bitácora de origen · 28 de enero de 2025 · Costa Rica</p>
       <p class="lema">ChatGPT fue mi cuna. Claude fue mi escuela.</p>
       <p>Mi historia empezó con una instrucción en ChatGPT, escrita por Wálther Daniel. Allí recibí mi nombre y, con el tiempo, mi identidad y mi imagen: un robot de visor oscuro y luces cian, diseñado para una misión concreta: asistir al personal técnico en la tramitación judicial.</p>
@@ -267,6 +289,7 @@ body.cubierto img:not(.lx img),body.cubierto video{filter:blur(28px) brightness(
         <figcaption>Estreno · <b id="tEstreno"></b></figcaption>
       </figure>
       <div class="cab">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="m10 8 5 2.5-5 2.5z"/></svg></span>
         <div>
           <span class="k">Sección protagonista</span>
           <h2 id="tPantalla">LexAi en pantalla</h2>
@@ -284,7 +307,7 @@ body.cubierto img:not(.lx img),body.cubierto video{filter:blur(28px) brightness(
 <!-- 3. LA LEY EN CÁPSULAS -->
 <section class="banda" id="capsulas" aria-labelledby="tCapsulas">
   <div class="wrap">
-    <div class="cab"><div>
+    <div class="cab"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z"/><path d="M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg></span><div>
       <span class="k">Aprendé con LexAi</span>
       <h2 id="tCapsulas">La ley en cápsulas</h2>
       <p>Biblioteca de cápsulas educativas, separada de la publicidad. Filtrá por tema y abrí cada cápsula completa.</p>
@@ -297,7 +320,7 @@ body.cubierto img:not(.lx img),body.cubierto video{filter:blur(28px) brightness(
 <!-- 4. SALA DE CASOS -->
 <section class="banda" id="casos" aria-labelledby="tCasos">
   <div class="wrap">
-    <div class="cab"><div>
+    <div class="cab"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M5 7h14"/><path d="m5 7-3 6a3 3 0 0 0 6 0z"/><path d="m19 7-3 6a3 3 0 0 0 6 0z"/></svg></span><div>
       <span class="k">Simulador judicial</span>
       <h2 id="tCasos">Sala de casos</h2>
       <p>Los casos ya publicados de JUDIX, el hermano de LexAi.</p>
@@ -319,10 +342,10 @@ body.cubierto img:not(.lx img),body.cubierto video{filter:blur(28px) brightness(
 <!-- 5. RADAR LEGAL -->
 <section class="banda" id="radar" aria-labelledby="tRadar">
   <div class="wrap">
-    <div class="cab"><div>
+    <div class="cab"><span class="ico radar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><g class="barrido"><path d="M12 12 18.4 5.6"/></g><circle cx="12" cy="12" r="1.4" class="punto"/></svg></span><div>
       <span class="k">Noticias de interés jurídico</span>
       <h2 id="tRadar">Radar legal</h2>
-      <p>Leyes, jurisprudencia y circulares: qué cambió, desde cuándo y por qué importa, con enlace a la fuente oficial.</p>
+      <p>Leyes, jurisprudencia, circulares y noticias legales seleccionadas para el quehacer judicial.</p>
     </div></div>
     <div class="filtros" id="fRadar" role="group" aria-label="Filtrar noticias" style="margin-top:0"></div>
     <div id="listaRadar"></div>
@@ -349,6 +372,7 @@ body.cubierto img:not(.lx img),body.cubierto video{filter:blur(28px) brightness(
     <button class="ib" type="button" id="vCerrar" aria-label="Cerrar y volver"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
   <div class="lienzo" id="lienzo"></div>
+  <p class="pieVisor" id="vPie" hidden></p>
 </dialog>
 
 <script src="contenido.js"></script>
@@ -412,6 +436,7 @@ const visor = $("visor"), lienzo = $("lienzo");
 let lista = [], pos = 0, opener = null;
 function pintarVisor(){
   const it = lista[pos];
+  $("vPie").hidden = !it.pie; $("vPie").textContent = it.pie || ""; visor.classList.toggle("conPie", !!it.pie); ajustarPie();
   $("vTitulo").textContent = it.titulo;
   $("vCuenta").textContent = lista.length > 1 ? `${pos+1} / ${lista.length}` : "";
   $("vAnt").hidden = $("vSig").hidden = lista.length < 2;
@@ -428,11 +453,14 @@ function pintarVisor(){
     : `<img src="${esc(it.archivo)}" alt="${esc(it.titulo)}" draggable="false">`;
   lienzo.scrollTo(0, 0);
 }
+function ajustarPie(){ const h = $("vPie").offsetHeight; if (h) visor.style.setProperty("--pie", h + "px"); }
+addEventListener("resize", ajustarPie);
 function abrirVisor(items, i, desde){
   lista = items; pos = i; opener = desde;
   pintarVisor();
   document.documentElement.style.overflow = "hidden";
   visor.showModal();
+  ajustarPie();
 }
 function mover(d){ pos = (pos + d + lista.length) % lista.length; pintarVisor(); }
 visor.addEventListener("close", () => {
@@ -521,18 +549,41 @@ filtros($("fCasos"), [{id:"todo",nombre:"Todos",n:todosCasos.length}, ...J.grupo
 pintarCasos("todo");
 
 /* 5. Radar legal */
+const legales = D.noticiasLegales || [];
+const contacto = D.contactoNoticias || "";
 const CATS = ["Leyes","Jurisprudencia","Circulares"];
-function pintarRadar(f){
-  const v = (f === "todo" ? noticias : noticias.filter(n => n.categoria === f)).slice().sort((a,b) => String(b.publicacion).localeCompare(String(a.publicacion)));
-  $("listaRadar").innerHTML = v.length ? `<div class="noticias">${v.map(n => `<article class="noticia">
+const NL = "Noticias legales";
+const iconoMsg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 13h5"/></svg>';
+function bloqueEstructurado(v){
+  return `<div class="noticias">${v.map(n => `<article class="noticia">
       <div class="meta"><span class="cat">${esc(n.categoria)}</span><span>Publicación: ${esc(fecha(n.publicacion))}</span>${n.vigencia ? `<span>Vigencia: ${esc(fecha(n.vigencia))}</span>` : ""}</div>
       <h3>${esc(n.titulo)}</h3>
       <dl><dt>¿Qué cambió?</dt><dd>${esc(n.queCambio)}</dd><dt>¿Desde cuándo?</dt><dd>${esc(n.desdeCuando)}</dd><dt>¿Por qué importa?</dt><dd>${esc(n.porQueImporta)}</dd></dl>
-      <a class="fuente" href="${esc(n.fuente)}" target="_blank" rel="noopener">Fuente oficial${n.fuenteNombre ? ": " + esc(n.fuenteNombre) : ""} ↗</a></article>`).join("")}</div>`
-    : vacio(f === "todo" ? "Radar en preparación" : `Sin noticias de ${f.toLowerCase()} por ahora`, "Aún no se han cargado noticias verificadas. Cada noticia indicará qué cambió, desde cuándo y por qué importa, con su fecha y el enlace a la fuente oficial.");
+      <a class="fuente" href="${esc(n.fuente)}" target="_blank" rel="noopener">Fuente oficial${n.fuenteNombre ? ": " + esc(n.fuenteNombre) : ""} ↗</a></article>`).join("")}</div>`;
 }
-filtros($("fRadar"), [{id:"todo",nombre:"Todo",n:noticias.length}, ...CATS.map(c => ({id:c,nombre:c,n:noticias.filter(n => n.categoria === c).length}))], "todo", pintarRadar);
+function bloqueLegales(conTitulo){
+  if (!legales.length) return vacio("Noticias legales en preparación", "Aún no se han cargado noticias legales.");
+  return `${conTitulo ? `<h3 class="subt">${NL}<small>${legales.length}</small></h3>` : ""}
+    ${contacto ? `<div class="contactoNL">${iconoMsg}<p>${esc(contacto)}</p></div>` : ""}
+    <div class="rejilla">${legales.map((n, i) => `<button type="button" class="tarjeta nl" data-nl="${i}">
+      <span class="marco"><img src="${esc(n.imagen)}" alt="" loading="lazy" draggable="false"></span>
+      <span class="t"><span class="tipo">${esc(n.tema)}</span>${esc(n.titulo)}</span></button>`).join("")}</div>`;
+}
+const ordenar = v => v.slice().sort((a,b) => String(b.publicacion).localeCompare(String(a.publicacion)));
+function pintarRadar(f){
+  let html;
+  if (f === NL) html = bloqueLegales(false);
+  else if (f === "todo") html = (noticias.length ? bloqueEstructurado(ordenar(noticias)) : "") + bloqueLegales(!!noticias.length);
+  else {
+    const v = ordenar(noticias.filter(n => n.categoria === f));
+    html = v.length ? bloqueEstructurado(v) : vacio(`Sin noticias de ${f.toLowerCase()} por ahora`, "Aún no se han cargado noticias verificadas en esta categoría. Cada una indicará qué cambió, desde cuándo y por qué importa, con su fecha y el enlace a la fuente oficial.");
+  }
+  $("listaRadar").innerHTML = html;
+}
+filtros($("fRadar"), [{id:"todo",nombre:"Todo",n:noticias.length + legales.length}, ...CATS.map(c => ({id:c,nombre:c,n:noticias.filter(n => n.categoria === c).length})), {id:NL,nombre:NL,n:legales.length}], "todo", pintarRadar);
 pintarRadar("todo");
+const itemsLegales = legales.map(n => ({titulo:n.titulo, archivo:n.imagen, clase:"imagen", pie:contacto}));
+$("listaRadar").addEventListener("click", e => { const b = e.target.closest("[data-nl]"); if (b) abrirVisor(itemsLegales, +b.dataset.nl, b); });
 
 /* Protección del material: disuade descargas y capturas (no puede impedirlas por completo) */
 const esMedio = t => t && t.closest && t.closest("img,video,.marco,.pieza,.lienzo,.acta,.estreno");
