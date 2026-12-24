@@ -27,6 +27,14 @@ window.LEXAI = {
   "estreno": "video-02",
   "videos": [
     {
+      "id": "video-prueba-c",
+      "titulo": "Prueba en partes",
+      "archivo": "medios/subidas/prueba-partes.mov",
+      "portada": "medios/videos/prueba-partes.jpg",
+      "procesando": true,
+      "partes": 3
+    },
+    {
       "id": "video-prueba-b",
       "titulo": "Prueba HDR",
       "archivo": "medios/videos/prueba-hdr.mp4",
