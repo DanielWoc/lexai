@@ -29,10 +29,8 @@ window.LEXAI = {
     {
       "id": "video-prueba-c",
       "titulo": "Prueba en partes",
-      "archivo": "medios/subidas/prueba-partes.mov",
-      "portada": "medios/videos/prueba-partes.jpg",
-      "procesando": true,
-      "partes": 3
+      "archivo": "medios/videos/prueba-partes.mp4",
+      "portada": "medios/videos/prueba-partes.jpg"
     },
     {
       "id": "video-prueba-b",
