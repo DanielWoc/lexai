@@ -35,11 +35,12 @@ GitHub Pages vuelve a publicar el sitio en uno o dos minutos. **La dirección no
 - Para agregar, cambiar o quitar una clave, pídaselo a Claude: se regenera la lista de huellas. Al quitar una clave, quien la usaba deberá ingresar una vigente.
 - Es una medida disuasoria: GitHub Pages es un alojamiento estático, sin servidor que verifique la clave.
 
-## Modo administrador (desde el propio sitio)
+## Perfil administrador
 
-- En el pie de página, tocá **«Administrador»** y pegá tu llave personal de GitHub (token). La llave se guarda solo en tu navegador; nunca queda en el repositorio.
-- Cómo crear la llave: <https://github.com/settings/personal-access-tokens/new> → nombre «LexAi administrador» → *Repository access*: **Only select repositories → lexai** → *Permissions*: **Contents: Read and write** → *Generate token*.
-- Sobre cada video, afiche, cápsula y noticia aparecen los controles: **◀ ▶** mover de lugar, **★** destacar un afiche junto al estreno o elegir el video de estreno, y **✕** eliminar.
-- Los cambios se acumulan en un borrador. **«Publicar cambios»** los guarda en GitHub (reescribe `contenido.js`) y quienes visiten el sitio los ven en uno o dos minutos. **«Descartar»** vuelve a la versión publicada. **«Salir del modo»** cierra el modo administrador.
-- Eliminar quita la pieza del sitio; el archivo original queda en la carpeta `medios/` por si hiciera falta recuperarla.
-- Agregar material nuevo (subir videos, afiches, cápsulas o noticias) se hace por medio de Claude.
+- En la pantalla de entrada hay dos pestañas: **Visitante** (las siete claves) y **Administrador** (una clave única, solo del administrador).
+- **Activación, una sola vez:** pestaña Administrador → «Primera vez: activar el perfil de administrador». Se elige la clave de administrador (mínimo 10 caracteres) y se pega la autorización de GitHub, creada en <https://github.com/settings/personal-access-tokens/new> con *Repository access* → **Only select repositories → lexai** y *Permissions* → **Contents: Read and write**.
+- La autorización queda guardada **cifrada con la clave de administrador** en `admin-llave.json`. Sin esa clave, el archivo no sirve. Después de activar, se entra solo con la clave, en cualquier dispositivo.
+- Con el perfil Administrador, sobre cada video, afiche, cápsula y noticia aparecen **◀ ▶** (mover), **★** (destacar un afiche o elegir el video de estreno) y **✕** (eliminar). **Cada cambio se publica al instante**; los visitantes lo ven en uno o dos minutos. «Deshacer último cambio» revierte el último.
+- Eliminar quita la pieza del sitio; el archivo original queda en `medios/` por si hiciera falta recuperarla. Agregar material nuevo se hace por medio de Claude.
+- Si la autorización de GitHub vence, se repite la activación con una autorización nueva (puede conservarse la misma clave).
+- Si olvida la clave de administrador, se repite la activación: hace falta una autorización de GitHub válida, que solo puede crear el dueño de la cuenta.

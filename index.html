@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>LexAi</title>
-<meta name="claude:search" content="Sitio privado de LexAi, robot y asistente de tramitación judicial costarricense. Tras una clave de acceso, un menú principal con fotografías de LexAi lleva a cuatro secciones: Publicidad en línea (video de estreno, afiches y videos), Cápsulas legales (biblioteca que se abre página por página), Casos de simulación (entrada a los casos de JUDIX) y Radar legal (noticias jurídicas en imágenes). La portada abre el origen de LexAi y su acta de nacimiento digital. Incluye un modo administrador que elimina, mueve y destaca contenido publicándolo en GitHub. Diseño azul marino con acentos cian.">
+<meta name="claude:search" content="Sitio privado de LexAi, robot y asistente de tramitación judicial costarricense. Tras una clave de acceso, un menú principal con fotografías de LexAi lleva a cuatro secciones: Publicidad en línea (video de estreno, afiches y videos), Cápsulas legales (biblioteca que se abre página por página), Casos de simulación (entrada a los casos de JUDIX) y Radar legal (noticias jurídicas en imágenes). La portada abre el origen de LexAi y su acta de nacimiento digital. La entrada ofrece dos perfiles: visitante (siete claves) y administrador (clave única), que puede eliminar, mover y destacar contenido publicándolo al instante en GitHub. Diseño azul marino con acentos cian.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="LexAi: del expediente al borrador, en minutos. Campañas, cápsulas, sala de casos y radar legal.">
 <meta name="theme-color" content="#06152b">
@@ -295,6 +295,18 @@ html:not(.cerrado) #puerta{display:none}
 .puerta-caja .btn{width:100%;font:700 17px var(--fb);cursor:pointer;justify-content:center;margin-top:14px}
 .puerta-error{min-height:24px;margin:12px 0 0;color:#ff9b9b;font-weight:600;font-size:15px}
 .puerta-error.info{color:var(--cy2)}
+.perfiles{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;margin:4px 0 16px;background:var(--bg);border:1px solid var(--line);border-radius:14px}
+.perfiles button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:700 15px var(--fb);cursor:pointer}
+.perfiles button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--cy)}
+#admAct .puerta-campo{margin-bottom:10px}
+#admAct .puerta-campo input{font-size:16px;letter-spacing:0}
+.act-intro{font-size:15px!important}
+.act-pasos{text-align:left;margin:4px 0 6px;color:var(--muted);font-size:14.5px}
+.act-pasos summary{cursor:pointer;color:var(--cy2);font-weight:700}
+.act-pasos ol{padding-left:20px;margin:8px 0}
+.act-pasos a{color:var(--cy2)}
+#panelAdm .admLink{margin:6px 0 0;opacity:.85}
+
 .puerta-nota{margin:14px 0 0!important;font-size:14px!important;color:var(--muted)}
 .puerta-caja .lexai{font-family:var(--fh)}
 /* Modo administrador */
@@ -317,6 +329,7 @@ html:not(.cerrado) #puerta{display:none}
 .admBar button:disabled{opacity:.45;cursor:default}
 body.modoAdm{padding-bottom:110px}
 html.cerrado .admBar{display:none}
+body.admOcupado .adm-b{opacity:.4;pointer-events:none}
 @media(max-width:600px){.admBar{padding:8px 10px;gap:6px 8px;bottom:8px}.admBar b{display:none}.admBar span{flex-basis:100%;text-align:center;font-size:13.5px}.admBar button{min-height:36px;padding:0 12px;font-size:13.5px}.adm{gap:4px;top:6px;right:6px}.adm-b{width:30px;height:30px;border-radius:9px}.adm-b svg{width:16px;height:16px}body.modoAdm{padding-bottom:96px}}
 [tabindex="-1"]:focus{outline:none}
 .admDlg{width:min(560px,calc(100% - 24px));border:1px solid var(--cy);border-radius:18px;background:#0a2142;color:var(--ink);padding:24px 22px}
@@ -342,10 +355,15 @@ body.cubierto img:not(.lx img):not(#puerta img),body.cubierto video{filter:blur(
 <body data-vista="inicio">
 
 <div id="puerta" role="dialog" aria-modal="true" aria-labelledby="puertaTitulo">
-  <form class="puerta-caja" id="puertaForm" autocomplete="off" novalidate>
+  <div class="puerta-caja">
     <img src="medios/lexai/lexai-mini.webp" alt="LexAi" width="104" height="104">
     <div class="kick">Acceso privado</div>
     <h1 id="puertaTitulo">Bienvenido al despacho de <span class="lexai">Lex<b>Ai</b></span></h1>
+    <div class="perfiles" role="tablist" aria-label="Perfil de ingreso">
+      <button type="button" role="tab" id="tabVis" aria-selected="true" aria-controls="puertaForm">Visitante</button>
+      <button type="button" role="tab" id="tabAdm" aria-selected="false" aria-controls="panelAdm">Administrador</button>
+    </div>
+  <form id="puertaForm" role="tabpanel" aria-labelledby="tabVis" autocomplete="off" novalidate>
     <p>Ingresá la clave de acceso que te fue entregada.</p>
     <label class="puerta-campo">
       <span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Clave de acceso</span>
@@ -356,6 +374,31 @@ body.cubierto img:not(.lx img):not(#puerta img),body.cubierto video{filter:blur(
     <p class="puerta-error" id="puertaError" role="alert" aria-live="assertive"></p>
     <p class="puerta-nota">¿No tenés clave? Solicitala a Wálther Daniel por los medios de contacto que ya conocés.</p>
   </form>
+  <div id="panelAdm" role="tabpanel" aria-labelledby="tabAdm" hidden>
+    <form id="admLogin" autocomplete="off" novalidate>
+      <p>Ingresá tu clave de administrador.</p>
+      <label class="puerta-campo"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Clave de administrador</span><input id="admClave" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Clave de administrador"><button type="button" id="admVer" aria-pressed="false">Mostrar</button></label>
+      <button class="btn pri" type="submit" id="admEntrarBtn">Entrar como administrador</button>
+      <p class="puerta-error" id="admErr" role="alert" aria-live="assertive"></p>
+      <button type="button" class="admLink" id="admMostrarAct">Primera vez: activar el perfil de administrador</button>
+    </form>
+    <form id="admAct" autocomplete="off" novalidate hidden>
+      <p class="act-intro"><b>Activación, una sola vez.</b> Elegí tu clave de administrador y pegá la autorización de GitHub. Después solo vas a necesitar tu clave.</p>
+      <label class="puerta-campo"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Nueva clave (mín. 10 caracteres)</span><input id="actClave" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Nueva clave (mín. 10 caracteres)" ></label>
+      <label class="puerta-campo"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Repetí la clave</span><input id="actClave2" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Repetí la clave" ></label>
+      <label class="puerta-campo"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Autorización de GitHub</span><input id="actLlave" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Autorización de GitHub" ></label>
+      <details class="act-pasos"><summary>¿Cómo obtengo la autorización de GitHub?</summary><ol>
+        <li>Abrí <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> con tu cuenta.</li>
+        <li><b>Token name:</b> LexAi. <b>Expiration:</b> la fecha más lejana que permita.</li>
+        <li><b>Repository access:</b> Only select repositories → <b>lexai</b>.</li>
+        <li><b>Permissions → Contents:</b> Read and write.</li>
+        <li>Tocá <b>Generate token</b>, copiá el código y pegalo arriba.</li></ol></details>
+      <button class="btn pri" type="submit" id="actBtn">Activar perfil de administrador</button>
+      <p class="puerta-error" id="actErr" role="alert" aria-live="assertive"></p>
+      <button type="button" class="admLink" id="actVolver">Volver</button>
+    </form>
+  </div>
+  </div>
   <noscript><p style="position:fixed;bottom:16px;left:0;right:0;text-align:center;color:#a9c0de">Para ingresar es necesario habilitar JavaScript en el navegador.</p></noscript>
 </div>
 <script>
@@ -597,7 +640,7 @@ body.cubierto img:not(.lx img):not(#puerta img),body.cubierto video{filter:blur(
 <footer>
   <div class="wrap">
     <a class="brand" href="#inicio"><img src="medios/lexai/lexai-mini.webp" alt="" width="34" height="34"><span class="lexai">Lex<b>Ai</b></span></a>
-    <span>Una creación de M.Sc. Wálther Obando Corrales. Los borradores de LexAi son propuestas: requieren revisión y decisión humanas.<br>© LexAi. Todos los derechos reservados. Prohibida la reproducción, descarga o captura del material sin autorización.<br><button class="salir" type="button" data-salir style="margin-top:12px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg>Salir de LexAi</button> <button class="admLink" type="button" id="admEntrar">Administrador</button></span>
+    <span>Una creación de M.Sc. Wálther Obando Corrales. Los borradores de LexAi son propuestas: requieren revisión y decisión humanas.<br>© LexAi. Todos los derechos reservados. Prohibida la reproducción, descarga o captura del material sin autorización.<br><button class="salir" type="button" data-salir style="margin-top:12px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg>Salir de LexAi</button></span>
   </div>
 </footer>
 

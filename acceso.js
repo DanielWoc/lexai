@@ -56,7 +56,9 @@
   }
   var LLAVE = "lexai.acceso", guardada = null;
   try { guardada = localStorage.getItem(LLAVE); } catch (e) {}
-  if (guardada && A.huellas.indexOf(guardada) >= 0) document.documentElement.classList.remove("cerrado");
+  var admin = null;
+  try { admin = sessionStorage.getItem("lexai.admin.sesion"); } catch (e) {}
+  if (admin || (guardada && A.huellas.indexOf(guardada) >= 0)) document.documentElement.classList.remove("cerrado");
   else if (guardada) { try { localStorage.removeItem(LLAVE); } catch (e) {} }
   window.LEXAI_ACCESO = {
     sha256: sha256,

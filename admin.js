@@ -1,131 +1,234 @@
 /* =====================================================================
-   LexAi · MODO ADMINISTRADOR
+   LexAi · PERFIL ADMINISTRADOR
    ---------------------------------------------------------------------
-   Permite al administrador eliminar, mover, destacar y elegir el video
-   de estreno desde el propio sitio. Los cambios son reales: al publicar,
-   el sitio reescribe contenido.js en el repositorio de GitHub mediante
-   una llave personal (token) que solo existe en el navegador del
-   administrador. La llave nunca se guarda en el repositorio.
+   En la pantalla de entrada hay dos perfiles: Visitante (siete claves) y
+   Administrador (una clave única). Con el perfil Administrador aparecen
+   sobre cada pieza los controles para mover (◀ ▶), destacar (★) y
+   eliminar (✕). Cada cambio se publica al instante en GitHub.
+
+   Cómo funciona la clave de administrador: en la activación (una sola
+   vez) el sitio cifra la autorización de GitHub con esa clave
+   (PBKDF2 + AES-GCM) y guarda solo el resultado cifrado en
+   admin-llave.json. Sin la clave, ese archivo no sirve de nada.
    ===================================================================== */
 (function(){
   "use strict";
-  var REPO = "DanielWoc/lexai", RUTA = "contenido.js", RAMA = "main";
+  var REPO = "DanielWoc/lexai", RUTA = "contenido.js", RAMA = "main", LLAVE = "admin-llave.json";
   var API = "https://api.github.com/repos/" + REPO;
-  var KB = "lexai.borrador", KT = "lexai.admin.llave", KS = "lexai.admin.scroll";
+  var KB = "lexai.borrador", KT = "lexai.admin.sesion", KS = "lexai.admin.scroll", KA = "lexai.admin.aviso";
+  var ITER = 600000;
   var $ = function(id){ return document.getElementById(id); };
-  var B = null;
-  try { B = JSON.parse(sessionStorage.getItem(KB) || "null"); } catch (e) {}
-  if (B && !B.datos) B = null;
+  var B = null, token = "";
+  try { token = sessionStorage.getItem(KT) || ""; B = JSON.parse(sessionStorage.getItem(KB) || "null"); } catch (e) {}
+  if (!token || !B || !B.datos) B = null;
 
-  function llave(){ try { return localStorage.getItem(KT) || sessionStorage.getItem(KT) || ""; } catch (e) { return ""; } }
-  function guardarLlave(t, recordar){
-    try { localStorage.removeItem(KT); sessionStorage.removeItem(KT); (recordar ? localStorage : sessionStorage).setItem(KT, t); } catch (e) {}
-  }
-  function olvidarLlave(){ try { localStorage.removeItem(KT); sessionStorage.removeItem(KT); } catch (e) {} }
+  /* ---------- utilidades ---------- */
+  var enc = new TextEncoder(), dec = new TextDecoder();
+  function aB64(bytes){ var bin = ""; for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); }
+  function deB64(s){ var bin = atob(String(s).replace(/\s/g, "")), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; }
   function guardar(){ sessionStorage.setItem(KB, JSON.stringify(B)); }
   function gh(ruta, opciones){
     opciones = opciones || {};
-    var h = { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + llave(), "X-GitHub-Api-Version": "2022-11-28" };
+    var h = { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token, "X-GitHub-Api-Version": "2022-11-28" };
     if (opciones.body) h["Content-Type"] = "application/json";
     return fetch(API + ruta, { method: opciones.method || "GET", headers: h, body: opciones.body, cache: "no-store" });
   }
-  function b64aTexto(s){
-    var bin = atob(String(s).replace(/\s/g, "")), bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new TextDecoder().decode(bytes);
-  }
-  function textoAb64(t){
-    var bytes = new TextEncoder().encode(t), bin = "";
-    for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    return btoa(bin);
-  }
   function separar(txt){
     var k = txt.lastIndexOf("window.LEXAI =");
-    if (k < 0) throw new Error("formato");
+    if (k < 0) throw new Error("El archivo de contenido no tiene el formato esperado.");
     var j = txt.slice(k + 14).trim();
     if (j.slice(-1) === ";") j = j.slice(0, -1);
     return { cab: txt.slice(0, k), datos: JSON.parse(j) };
   }
-  function recargar(){
+  function recargar(aviso){
+    if (aviso) sessionStorage.setItem(KA, aviso);
     sessionStorage.setItem(KS, JSON.stringify({ y: window.scrollY, h: location.hash }));
     location.reload();
   }
+  async function clave(contrasena, sal){
+    var base = await crypto.subtle.importKey("raw", enc.encode(contrasena), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt: sal, iterations: ITER, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function cifrar(texto, contrasena){
+    var sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    var k = await clave(contrasena, sal);
+    var c = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, enc.encode(texto)));
+    return { v: 1, iteraciones: ITER, sal: aB64(sal), iv: aB64(iv), datos: aB64(c) };
+  }
+  async function descifrar(obj, contrasena){
+    ITER = obj.iteraciones || ITER;
+    var k = await clave(contrasena, deB64(obj.sal));
+    return dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: deB64(obj.iv) }, k, deB64(obj.datos)));
+  }
 
-  /* --- Entrar al modo administrador: valida la llave y trae el contenido vigente de GitHub --- */
+  /* ---------- lectura del contenido vigente en GitHub ---------- */
   async function cargarDesdeGitHub(){
-    var r = await gh("");
-    if (r.status === 401) throw new Error("La llave no es válida o ya venció. Generá una nueva en GitHub.");
-    if (r.status === 404) throw new Error("La llave no tiene acceso al repositorio lexai. Al crearla, elegí «Only select repositories» y marcá lexai.");
-    if (!r.ok) throw new Error("GitHub no respondió (" + r.status + "). Intentá de nuevo en unos minutos.");
-    var repo = await r.json();
-    if (repo.permissions && repo.permissions.push === false) throw new Error("Tu cuenta no tiene permiso de escritura sobre el repositorio lexai.");
     var f = await gh("/contents/" + RUTA + "?ref=" + RAMA);
-    if (!f.ok) throw new Error("No se pudo leer el contenido del sitio en GitHub (" + f.status + ").");
+    if (f.status === 401) throw new Error("La autorización de GitHub venció o fue revocada. Activá de nuevo el perfil de administrador con una autorización nueva.");
+    if (f.status === 403 || f.status === 404) throw new Error("La autorización de GitHub no tiene acceso al repositorio lexai. Al crearla, elegí «Only select repositories» → lexai.");
+    if (!f.ok) throw new Error("GitHub no respondió (" + f.status + "). Intentá de nuevo en unos minutos.");
     var j = await f.json();
-    var partes = separar(b64aTexto(j.content));
-    B = { sha: j.sha, cab: partes.cab, datos: partes.datos, original: JSON.stringify(partes.datos), cambios: 0 };
+    var partes = separar(dec.decode(deB64(j.content)));
+    B = { sha: j.sha, cab: partes.cab, datos: partes.datos, previo: null };
     guardar();
   }
+  function iniciarSesion(t){
+    token = t; sessionStorage.setItem(KT, t);
+  }
+  function cerrarSesion(){
+    sessionStorage.removeItem(KT); sessionStorage.removeItem(KB); token = ""; B = null;
+  }
 
-  /* --- Cambios sobre el borrador --- */
+  /* ---------- pantalla de entrada: pestañas y formularios ---------- */
+  var tabVis = $("tabVis"), tabAdm = $("tabAdm");
+  function perfil(adm){
+    tabVis.setAttribute("aria-selected", String(!adm)); tabAdm.setAttribute("aria-selected", String(adm));
+    $("puertaForm").hidden = adm; $("panelAdm").hidden = !adm;
+    mostrarAct(false);
+    setTimeout(function(){ try { (adm ? $("admClave") : $("puertaClave")).focus({ preventScroll: true }); } catch (e) {} }, 30);
+  }
+  function mostrarAct(si){
+    $("admLogin").hidden = si; $("admAct").hidden = !si;
+    $("admErr").textContent = ""; $("actErr").textContent = "";
+    if (si) setTimeout(function(){ $("actClave").focus(); }, 30);
+  }
+  if (tabVis && tabAdm){
+    tabVis.addEventListener("click", function(){ perfil(false); });
+    tabAdm.addEventListener("click", function(){ perfil(true); });
+    $("admMostrarAct").addEventListener("click", function(){ mostrarAct(true); });
+    $("actVolver").addEventListener("click", function(){ mostrarAct(false); });
+    $("admVer").addEventListener("click", function(){
+      var i = $("admClave"), m = i.type === "password"; i.type = m ? "text" : "password";
+      this.textContent = m ? "Ocultar" : "Mostrar"; this.setAttribute("aria-pressed", String(m)); i.focus();
+    });
+
+    var fallos = 0, bloqueo = 0;
+    $("admLogin").addEventListener("submit", async function(e){
+      e.preventDefault();
+      var err = $("admErr"), bt = $("admEntrarBtn"), c = $("admClave").value;
+      if (Date.now() < bloqueo){ err.textContent = "Demasiados intentos. Esperá " + Math.ceil((bloqueo - Date.now()) / 1000) + " segundos."; return; }
+      if (!c){ err.textContent = "Escribí tu clave de administrador."; return; }
+      bt.disabled = true; bt.textContent = "Verificando…"; err.textContent = "";
+      try {
+        var r = await fetch(LLAVE + "?v=" + Date.now(), { cache: "no-store" });
+        if (r.status === 404) throw new Error("El perfil de administrador todavía no está activado. Tocá «Primera vez: activar el perfil de administrador».");
+        if (!r.ok) throw new Error("No se pudo verificar la clave (" + r.status + "). Intentá de nuevo.");
+        var obj = await r.json(), t;
+        try { t = await descifrar(obj, c); }
+        catch (x) {
+          fallos++; if (fallos >= 5){ fallos = 0; bloqueo = Date.now() + 30000; }
+          throw new Error("La clave de administrador no es correcta.");
+        }
+        iniciarSesion(t);
+        await cargarDesdeGitHub();
+        $("admClave").value = "";
+        recargar("Bienvenido, administrador. Usá ◀ ▶ para mover, ★ para destacar y ✕ para eliminar. Cada cambio se publica al instante.");
+      } catch (x) {
+        if (token && !B) cerrarSesion();
+        err.textContent = x.message || "No hubo conexión. Revisá tu internet e intentá de nuevo.";
+      }
+      bt.disabled = false; bt.textContent = "Entrar como administrador";
+    });
+
+    $("admAct").addEventListener("submit", async function(e){
+      e.preventDefault();
+      var err = $("actErr"), bt = $("actBtn");
+      var c1 = $("actClave").value, c2 = $("actClave2").value, t = $("actLlave").value.trim();
+      if (c1.length < 10){ err.textContent = "La clave de administrador debe tener al menos 10 caracteres."; return; }
+      if (c1 !== c2){ err.textContent = "Las dos claves no coinciden."; return; }
+      if (!t){ err.textContent = "Pegá la autorización de GitHub."; return; }
+      bt.disabled = true; bt.textContent = "Activando…"; err.textContent = "";
+      try {
+        iniciarSesion(t);
+        await cargarDesdeGitHub();
+        var obj = await cifrar(t, c1);
+        var previo = await gh("/contents/" + LLAVE + "?ref=" + RAMA), sha;
+        if (previo.ok) sha = (await previo.json()).sha;
+        var cuerpo = { message: "Activa el perfil de administrador de LexAi", content: aB64(enc.encode(JSON.stringify(obj, null, 2) + "\n")), branch: RAMA };
+        if (sha) cuerpo.sha = sha;
+        var r = await gh("/contents/" + LLAVE, { method: "PUT", body: JSON.stringify(cuerpo) });
+        if (r.status === 403 || r.status === 404) throw new Error("La autorización de GitHub no permite escribir. Al crearla, en «Contents» elegí «Read and write».");
+        if (!r.ok) throw new Error("No se pudo guardar la activación (" + r.status + "). Intentá de nuevo.");
+        $("actClave").value = $("actClave2").value = $("actLlave").value = "";
+        recargar("Perfil de administrador activado. Desde ahora entrás solo con tu clave, en cualquier dispositivo, en uno o dos minutos.");
+      } catch (x) {
+        cerrarSesion();
+        err.textContent = x.message || "No hubo conexión con GitHub. Revisá tu internet e intentá de nuevo.";
+      }
+      bt.disabled = false; bt.textContent = "Activar perfil de administrador";
+    });
+  }
+
+  /* Salir (barra superior o pie): cierra también la sesión de administrador */
+  document.addEventListener("click", function(e){
+    if (e.target.closest && e.target.closest("[data-salir]") && token){ cerrarSesion(); setTimeout(function(){ location.reload(); }, 60); }
+  });
+
+  if (!B) return restaurarScroll();
+
+  /* ---------- perfil administrador activo ---------- */
   var NOMBRE = { videos: "el video", afiches: "el afiche", capsulas: "la cápsula", noticiasLegales: "la noticia" };
-  function aplicar(tipo, id, acc){
-    var L = B.datos[tipo]; if (!Array.isArray(L)) return;
+  var ocupado = false;
+
+  async function publicar(datos, mensaje){
+    var texto = B.cab + "window.LEXAI = " + JSON.stringify(datos, null, 2) + ";\n";
+    var r = await gh("/contents/" + RUTA, { method: "PUT", body: JSON.stringify({ message: mensaje, content: aB64(enc.encode(texto)), sha: B.sha, branch: RAMA }) });
+    if (r.ok){ B.sha = (await r.json()).content.sha; return ""; }
+    if (r.status === 409 || r.status === 422){ await cargarDesdeGitHub(); return "conflicto"; }
+    if (r.status === 401) return "La autorización de GitHub venció. Activá de nuevo el perfil de administrador con una autorización nueva.";
+    if (r.status === 403 || r.status === 404) return "La autorización de GitHub no permite escribir en el repositorio lexai.";
+    return "No se pudo publicar (" + r.status + "). Intentá de nuevo en unos minutos.";
+  }
+
+  async function aplicar(tipo, id, acc){
+    if (ocupado) return;
+    var antes = JSON.stringify(B.datos), d = JSON.parse(antes), L = d[tipo];
+    if (!Array.isArray(L)) return;
     var i = -1; for (var k = 0; k < L.length; k++) if (L[k].id === id) { i = k; break; }
     if (i < 0) return;
+    var t = L[i].titulo, msg, aviso;
     if (acc === "eliminar"){
-      if (!confirm("¿Eliminar " + NOMBRE[tipo] + " «" + L[i].titulo + "» del sitio?\n\nDejará de mostrarse cuando publiques los cambios.")) return;
+      if (!confirm("¿Eliminar " + NOMBRE[tipo] + " «" + t + "» del sitio?")) return;
       L.splice(i, 1);
-      if (tipo === "videos" && B.datos.estreno === id) B.datos.estreno = L.length ? L[0].id : "";
+      if (tipo === "videos" && d.estreno === id) d.estreno = L.length ? L[0].id : "";
+      msg = "Elimina «" + t + "»"; aviso = "Se eliminó «" + t + "».";
     } else if (acc === "antes" && i > 0){
-      var a = L[i - 1]; L[i - 1] = L[i]; L[i] = a;
+      var a = L[i - 1]; L[i - 1] = L[i]; L[i] = a; msg = "Mueve «" + t + "»"; aviso = "Se movió «" + t + "».";
     } else if (acc === "despues" && i < L.length - 1){
-      var b = L[i + 1]; L[i + 1] = L[i]; L[i] = b;
-    } else if (acc === "estrella"){
-      if (tipo === "videos") B.datos.estreno = id;
-      else if (tipo === "afiches"){
-        if (L[i].destacado) delete L[i].destacado;
-        else {
-          var dest = L.filter(function(x){ return x.destacado; });
-          if (dest.length >= 2){
-            var sale = dest[dest.length - 1];
-            if (!confirm("Ya hay dos afiches destacados junto al estreno. «" + sale.titulo + "» dejará su lugar a «" + L[i].titulo + "». ¿Continuar?")) return;
-            delete sale.destacado;
-          }
-          L[i].destacado = true;
+      var b = L[i + 1]; L[i + 1] = L[i]; L[i] = b; msg = "Mueve «" + t + "»"; aviso = "Se movió «" + t + "».";
+    } else if (acc === "estrella" && tipo === "videos"){
+      d.estreno = id; msg = "Elige «" + t + "» como video de estreno"; aviso = "«" + t + "» es ahora el video de estreno.";
+    } else if (acc === "estrella" && tipo === "afiches"){
+      if (L[i].destacado){ delete L[i].destacado; msg = "Quita de destacados «" + t + "»"; aviso = "«" + t + "» ya no está destacado."; }
+      else {
+        var dest = L.filter(function(x){ return x.destacado; });
+        if (dest.length >= 2){
+          var sale = dest[dest.length - 1];
+          if (!confirm("Ya hay dos afiches destacados. «" + sale.titulo + "» dejará su lugar a «" + t + "». ¿Continuar?")) return;
+          delete sale.destacado;
         }
+        L[i].destacado = true; msg = "Destaca «" + t + "»"; aviso = "«" + t + "» quedó destacado junto al estreno.";
       }
     } else return;
-    B.cambios = JSON.stringify(B.datos) === B.original ? 0 : (B.cambios || 0) + 1;
-    guardar(); recargar();
+    await ejecutar(d, msg + " desde el perfil administrador", aviso, antes);
   }
 
-  async function publicar(){
-    var bt = $("admPublicar"); bt.disabled = true; bt.textContent = "Publicando…";
+  async function ejecutar(d, mensaje, aviso, antes){
+    ocupado = true; document.body.classList.add("admOcupado"); estado("Publicando…");
     try {
-      var texto = B.cab + "window.LEXAI = " + JSON.stringify(B.datos, null, 2) + ";\n";
-      var r = await gh("/contents/" + RUTA, { method: "PUT", body: JSON.stringify({
-        message: "Actualiza el contenido desde el modo administrador del sitio",
-        content: textoAb64(texto), sha: B.sha, branch: RAMA }) });
-      if (r.ok){
-        var j = await r.json();
-        B.sha = j.content.sha; B.original = JSON.stringify(B.datos); B.cambios = 0; guardar();
-        estado("Publicado. Quienes visiten el sitio verán los cambios en uno o dos minutos.");
-      } else if (r.status === 409 || r.status === 422){
-        estado("El contenido cambió en GitHub desde que entraste al modo administrador. Tocá «Descartar» para cargar la versión vigente y repetí los cambios.");
-      } else if (r.status === 401){
-        estado("La llave no es válida o ya venció. Salí del modo administrador y entrá con una llave nueva.");
-      } else if (r.status === 403 || r.status === 404){
-        estado("La llave no tiene permiso para escribir en el repositorio lexai. Al crearla, en «Contents» debe elegirse «Read and write».");
-      } else estado("No se pudo publicar (" + r.status + "). Intentá de nuevo en unos minutos.");
-    } catch (e) {
-      estado("No hubo conexión con GitHub. Revisá tu internet e intentá de nuevo.");
-    }
-    bt.textContent = "Publicar cambios"; bt.disabled = !B.cambios;
-    pintarEstadoBotones();
+      var r = await publicar(d, mensaje);
+      if (!r){
+        B.datos = d; B.previo = antes; guardar();
+        recargar(aviso + " Los visitantes lo verán en uno o dos minutos.");
+        return;
+      }
+      if (r === "conflicto") return recargar("El contenido se había actualizado desde otro lugar. Ya se cargó la versión vigente: repetí el cambio.");
+      estado(r);
+    } catch (e) { estado("No hubo conexión con GitHub. Revisá tu internet e intentá de nuevo."); }
+    ocupado = false; document.body.classList.remove("admOcupado");
   }
 
-  /* --- Interfaz --- */
+  /* ---------- interfaz ---------- */
   var ICO = {
     antes: '<svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>',
     despues: '<svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>',
@@ -156,84 +259,31 @@
     var el = b.closest("[data-tipo]"); aplicar(el.dataset.tipo, el.dataset.id, b.dataset.acc);
   }
   function estado(t){ var s = $("admEstado"); if (s) s.textContent = t; }
-  function textoCambios(){ return B.cambios ? (B.cambios === 1 ? "1 cambio sin publicar." : B.cambios + " cambios sin publicar.") : "◀ ▶ mover · ★ destacar · ✕ eliminar"; }
-  function pintarEstadoBotones(){ $("admPublicar").disabled = !B.cambios; }
   function barra(){
-    var d = document.createElement("div"); d.className = "admBar"; d.id = "admBar"; d.setAttribute("role", "region"); d.setAttribute("aria-label", "Modo administrador");
-    d.innerHTML = '<b>Modo administrador</b><span id="admEstado" role="status" aria-live="polite"></span>' +
-      '<button type="button" class="pri" id="admPublicar">Publicar cambios</button>' +
-      '<button type="button" id="admDescartar">Descartar</button>' +
-      '<button type="button" id="admSalirModo">Salir del modo</button>';
+    var d = document.createElement("div"); d.className = "admBar"; d.id = "admBar"; d.setAttribute("role", "region"); d.setAttribute("aria-label", "Perfil administrador");
+    d.innerHTML = '<b>Perfil administrador</b><span id="admEstado" role="status" aria-live="polite"></span>' +
+      '<button type="button" id="admDeshacer">Deshacer último cambio</button>';
     document.body.appendChild(d);
-    estado(textoCambios()); pintarEstadoBotones();
-    $("admPublicar").addEventListener("click", publicar);
-    $("admDescartar").addEventListener("click", async function(){
-      if (B.cambios && !confirm("¿Descartar los cambios sin publicar?")) return;
-      try { await cargarDesdeGitHub(); recargar(); } catch (e) { estado(e.message); }
-    });
-    $("admSalirModo").addEventListener("click", function(){
-      if (B.cambios && !confirm("Tenés cambios sin publicar. ¿Salir del modo administrador y perderlos?")) return;
-      sessionStorage.removeItem(KB); recargar();
+    var aviso = sessionStorage.getItem(KA); sessionStorage.removeItem(KA);
+    estado(aviso || "◀ ▶ mover · ★ destacar · ✕ eliminar. Cada cambio se publica al instante.");
+    var dz = $("admDeshacer"); dz.disabled = !B.previo;
+    dz.addEventListener("click", function(){
+      if (ocupado || !B.previo) return;
+      if (!confirm("¿Deshacer el último cambio?")) return;
+      var d2 = JSON.parse(B.previo);
+      ejecutar(d2, "Deshace el último cambio desde el perfil administrador", "Se deshizo el último cambio.", null);
     });
   }
-  function dialogo(){
-    var d = document.createElement("dialog"); d.className = "admDlg"; d.id = "admDlg"; d.setAttribute("aria-labelledby", "admTit");
-    d.innerHTML = '<form method="dialog" id="admForm" novalidate>' +
-      '<h3 id="admTit">Modo administrador</h3>' +
-      '<p>Para eliminar, mover o destacar contenido, el sitio necesita tu <b>llave personal de GitHub</b> (token). Se guarda solo en este navegador.</p>' +
-      '<details><summary style="cursor:pointer;color:var(--cy2);font-weight:700">¿Cómo obtengo la llave?</summary><ol>' +
-      '<li>Abrí <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>' +
-      '<li>Nombre: «LexAi administrador». Vencimiento: el que prefieras.</li>' +
-      '<li>Repository access: <b>Only select repositories</b> → <b>lexai</b>.</li>' +
-      '<li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>' +
-      '<li>Tocá <b>Generate token</b>, copiá la llave y pegala aquí. No la compartas con nadie.</li></ol></details>' +
-      '<p style="margin-top:12px"><input type="password" id="admLlave" autocomplete="off" spellcheck="false" placeholder="Pegá aquí tu llave (github_pat_…)" aria-label="Llave personal de GitHub"></p>' +
-      '<label class="rec"><input type="checkbox" id="admRecordar" checked> Recordar la llave en este dispositivo</label>' +
-      '<p class="err" id="admErr" role="alert"></p>' +
-      '<div class="fila"><button type="button" class="btn sec" id="admOlvidar">Olvidar llave</button><button type="button" class="btn sec" id="admCancelar">Cancelar</button><button type="submit" class="btn pri" id="admIr">Entrar</button></div>' +
-      '</form>';
-    document.body.appendChild(d);
-    $("admCancelar").addEventListener("click", function(){ d.close(); });
-    $("admOlvidar").addEventListener("click", function(){ olvidarLlave(); $("admLlave").value = ""; $("admErr").textContent = "La llave se borró de este dispositivo."; });
-    $("admForm").addEventListener("submit", async function(e){
-      e.preventDefault();
-      var t = $("admLlave").value.trim() || llave();
-      if (!t){ $("admErr").textContent = "Pegá tu llave personal de GitHub."; return; }
-      var ir = $("admIr"); ir.disabled = true; ir.textContent = "Verificando…"; $("admErr").textContent = "";
-      guardarLlave(t, $("admRecordar").checked);
-      try { await cargarDesdeGitHub(); d.close(); recargar(); }
-      catch (er) { $("admErr").textContent = er.message === "formato" ? "El archivo de contenido no tiene el formato esperado." : (er.message || "No hubo conexión con GitHub."); if (/válida|acceso/.test(er.message)) olvidarLlave(); }
-      ir.disabled = false; ir.textContent = "Entrar";
-    });
-    return d;
+  function restaurarScroll(){
+    try {
+      var sc = JSON.parse(sessionStorage.getItem(KS) || "null");
+      if (sc){ sessionStorage.removeItem(KS); if (sc.h === location.hash) requestAnimationFrame(function(){ window.scrollTo({ top: sc.y, behavior: "instant" }); }); }
+    } catch (e) {}
   }
 
-  /* --- Arranque --- */
-  var enlace = $("admEntrar");
-  if (enlace){
-    if (B) enlace.textContent = "Modo administrador activo";
-    enlace.addEventListener("click", function(){
-      if (B){ $("admBar").scrollIntoView({ block: "end" }); return; }
-      var d = $("admDlg") || dialogo();
-      $("admErr").textContent = ""; $("admLlave").value = "";
-      $("admLlave").placeholder = llave() ? "Llave guardada en este dispositivo: tocá Entrar" : "Pegá aquí tu llave (github_pat_…)";
-      d.showModal();
-    });
-  }
-  document.addEventListener("click", function(e){
-    if (B && e.target.closest && e.target.closest("[data-salir]")){ sessionStorage.removeItem(KB); setTimeout(function(){ location.reload(); }, 60); }
-  });
-  if (B){
-    document.body.classList.add("modoAdm");
-    decorar(); barra();
-    document.addEventListener("click", accionar, true);
-    document.addEventListener("keydown", accionar, true);
-  }
-  try {
-    var sc = JSON.parse(sessionStorage.getItem(KS) || "null");
-    if (sc){
-      sessionStorage.removeItem(KS);
-      if (sc.h === location.hash) requestAnimationFrame(function(){ window.scrollTo({ top: sc.y, behavior: "instant" }); });
-    }
-  } catch (e) {}
+  document.body.classList.add("modoAdm");
+  decorar(); barra();
+  document.addEventListener("click", accionar, true);
+  document.addEventListener("keydown", accionar, true);
+  restaurarScroll();
 })();
