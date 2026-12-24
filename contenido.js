@@ -62,6 +62,11 @@ window.LEXAI = {
   ],
   "afiches": [
     {
+      "id": "af-my27ege9",
+      "titulo": "Planificador mensual 2027 - LexAi en agenda, organizá tus compromisos y fechas especiales (trae separador de libros y Brochure de LexAi",
+      "archivo": "medios/afiches/planificador-mensual-2027-lexai-en-agend-my27eejd.jpeg"
+    },
+    {
       "id": "af-my27cpwn",
       "titulo": "Ya salió LexAi - figura de colección (Diciembre 2026)",
       "archivo": "medios/afiches/ya-salio-lexai-figura-de-coleccion-dicie-my27cnsq.jpeg"
