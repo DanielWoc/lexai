@@ -38,9 +38,13 @@ GitHub Pages vuelve a publicar el sitio en uno o dos minutos. **La dirección no
 ## Perfil administrador
 
 - En la pantalla de entrada hay dos pestañas: **Visitante** (las siete claves) y **Administrador** (una clave única, solo del administrador).
-- **Activación, una sola vez:** pestaña Administrador → «Primera vez: activar el perfil de administrador». Se elige la clave de administrador (mínimo 10 caracteres) y se pega la autorización de GitHub, creada en <https://github.com/settings/personal-access-tokens/new> con *Repository access* → **Only select repositories → lexai** y *Permissions* → **Contents: Read and write**.
-- La autorización queda guardada **cifrada con la clave de administrador** en `admin-llave.json`. Sin esa clave, el archivo no sirve. Después de activar, se entra solo con la clave, en cualquier dispositivo.
-- Con el perfil Administrador, sobre cada video, afiche, cápsula y noticia aparecen **◀ ▶** (mover), **★** (destacar un afiche o elegir el video de estreno) y **✕** (eliminar). **Cada cambio se publica al instante**; los visitantes lo ven en uno o dos minutos. «Deshacer último cambio» revierte el último.
-- Eliminar quita la pieza del sitio; el archivo original queda en `medios/` por si hiciera falta recuperarla. Agregar material nuevo se hace por medio de Claude.
-- Si la autorización de GitHub vence, se repite la activación con una autorización nueva (puede conservarse la misma clave).
-- Si olvida la clave de administrador, se repite la activación: hace falta una autorización de GitHub válida, que solo puede crear el dueño de la cuenta.
+- **Activación, una sola vez:** pestaña Administrador → «Primera vez: activar el perfil de administrador». Se elige la clave de administrador (mínimo 10 caracteres) y se pega la autorización de GitHub, creada en <https://github.com/settings/personal-access-tokens/new> con *Repository access* → **Only select repositories → lexai** y *Permissions* → **Contents: Read and write**. La autorización queda guardada **cifrada con la clave de administrador** en `admin-llave.json`; sin esa clave, el archivo no sirve.
+- **Mover:** mantener presionada una pieza (video, afiche, cápsula o noticia) y arrastrarla con el dedo al nuevo lugar. Con ratón, basta arrastrarla.
+- **Eliminar:** al arrastrar aparece abajo el **borrador** («Soltá aquí para eliminar»); soltar la pieza encima la elimina. «Deshacer», en la barra inferior, revierte el último cambio.
+- **★** destaca un afiche junto al estreno o elige el video de estreno.
+- **Subir:** cada sección tiene su botón — «Subir afiche o video» (Publicidad en línea), «Subir cápsula» (acepta PDF o imágenes de las páginas) y «Subir noticia» (Radar legal). El sitio prepara las imágenes, las portadas y las páginas de las cápsulas, y publica todo en un solo paso. Videos: formato MP4, hasta 95 MB.
+- Cada cambio se publica al instante en GitHub. El administrador lo ve de inmediato; los visitantes, en uno o dos minutos (lo que tarda GitHub Pages en actualizar el sitio).
+- Eliminar quita la pieza del sitio; el archivo original queda en `medios/` por si hiciera falta recuperarla.
+- Casos de simulación no tiene subida: sus casos viven en JUDIX.
+- Si la autorización de GitHub vence o se olvida la clave, se repite la activación con una autorización válida.
+- Librerías incluidas en `vendor/`: SortableJS (arrastre, licencia MIT) y PDF.js (lectura de PDF, licencia Apache 2.0).

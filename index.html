@@ -330,6 +330,28 @@ html:not(.cerrado) #puerta{display:none}
 body.modoAdm{padding-bottom:110px}
 html.cerrado .admBar{display:none}
 body.admOcupado .adm-b{opacity:.4;pointer-events:none}
+body.admOcupado [data-tipo]{pointer-events:none;opacity:.7}
+body.modoAdm .adm-on{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.adm-fantasma{opacity:.35;outline:2px dashed var(--cy);outline-offset:3px}
+.adm-elegido{box-shadow:0 0 0 3px var(--cy),0 0 30px rgba(47,211,255,.45)!important}
+.adm-arrastre{opacity:.95!important;transform:rotate(2deg) scale(1.03);box-shadow:0 20px 50px rgba(0,0,0,.6)!important}
+.sortable-fallback{z-index:400!important;opacity:.8!important;max-height:62vh;overflow:hidden}
+.papelera{position:fixed;left:50%;bottom:14px;transform:translate(-50%,140%);z-index:450;display:flex;align-items:center;gap:12px;padding:16px 26px;border-radius:20px;background:rgba(60,10,16,.95);border:2px dashed #ff8d8d;color:#ffd1d1;font:800 16px var(--fb);box-shadow:0 14px 40px rgba(0,0,0,.6);transition:transform .22s ease,background .15s,box-shadow .15s;pointer-events:none;width:min(420px,calc(100% - 24px));justify-content:center}
+.papelera svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.admArrastrando .papelera{transform:translate(-50%,0)}
+.papelera.activa{background:#c62f3a;border-style:solid;border-color:#fff;color:#fff;box-shadow:0 0 0 6px rgba(255,90,100,.3),0 14px 40px rgba(0,0,0,.6);transform:translate(-50%,0) scale(1.06)!important}
+body.admArrastrando .admBar{display:none}
+.admAcciones{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;margin:0 0 22px;padding:14px 16px;border-radius:16px;border:1.5px dashed var(--ac,var(--cy));background:color-mix(in srgb,var(--ac,var(--cy)) 8%,transparent)}
+.admAcciones .btn{min-height:46px;cursor:pointer;font-weight:800}
+.admAcciones span{color:var(--muted);font-size:14.5px;flex:1 1 240px}
+#pantalla .admAcciones{margin-top:26px}
+.admSubida form>label{display:block;margin:0 0 12px;color:var(--ink);font-weight:700;font-size:14.5px}
+.admSubida form>label.rec{display:flex;font-weight:600}
+.admSubida input[type=text],.admSubida input[type=date],.admSubida select,.admSubida input[type=file]{display:block;width:100%;box-sizing:border-box;margin-top:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:500 16px var(--fb);padding:11px 12px}
+.admSubida input:focus,.admSubida select:focus{outline:0;border-color:var(--cy)}
+.admSubida .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.admSubida .dos label{display:block;color:var(--ink);font-weight:700;font-size:14.5px}
+.admSubida .avance{color:var(--cy2);font-weight:700;min-height:20px;margin:4px 0 0}
 @media(max-width:600px){.admBar{padding:8px 10px;gap:6px 8px;bottom:8px}.admBar b{display:none}.admBar span{flex-basis:100%;text-align:center;font-size:13.5px}.admBar button{min-height:36px;padding:0 12px;font-size:13.5px}.adm{gap:4px;top:6px;right:6px}.adm-b{width:30px;height:30px;border-radius:9px}.adm-b svg{width:16px;height:16px}body.modoAdm{padding-bottom:96px}}
 [tabindex="-1"]:focus{outline:none}
 .admDlg{width:min(560px,calc(100% - 24px));border:1px solid var(--cy);border-radius:18px;background:#0a2142;color:var(--ink);padding:24px 22px}

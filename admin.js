@@ -2,19 +2,21 @@
    LexAi · PERFIL ADMINISTRADOR
    ---------------------------------------------------------------------
    En la pantalla de entrada hay dos perfiles: Visitante (siete claves) y
-   Administrador (una clave única). Con el perfil Administrador aparecen
-   sobre cada pieza los controles para mover (◀ ▶), destacar (★) y
-   eliminar (✕). Cada cambio se publica al instante en GitHub.
+   Administrador (una clave única). Con el perfil Administrador:
+   · Mantener presionada una pieza y arrastrarla la cambia de lugar.
+   · Al arrastrar aparece abajo el borrador: soltarla ahí la elimina.
+   · ★ destaca un afiche junto al estreno o elige el video de estreno.
+   · «Subir» en cada sección agrega afiches, videos, cápsulas y noticias.
+   Cada cambio se publica al instante en GitHub.
 
-   Cómo funciona la clave de administrador: en la activación (una sola
-   vez) el sitio cifra la autorización de GitHub con esa clave
-   (PBKDF2 + AES-GCM) y guarda solo el resultado cifrado en
-   admin-llave.json. Sin la clave, ese archivo no sirve de nada.
+   La clave de administrador cifra la autorización de GitHub
+   (PBKDF2 + AES-GCM); solo el resultado cifrado está en admin-llave.json.
    ===================================================================== */
 (function(){
   "use strict";
   var REPO = "DanielWoc/lexai", RUTA = "contenido.js", RAMA = "main", LLAVE = "admin-llave.json";
   var API = "https://api.github.com/repos/" + REPO;
+  var CRUDO = "https://raw.githubusercontent.com/" + REPO + "/" + RAMA + "/";
   var KB = "lexai.borrador", KT = "lexai.admin.sesion", KS = "lexai.admin.scroll", KA = "lexai.admin.aviso";
   var ITER = 600000;
   var $ = function(id){ return document.getElementById(id); };
@@ -26,12 +28,19 @@
   var enc = new TextEncoder(), dec = new TextDecoder();
   function aB64(bytes){ var bin = ""; for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); }
   function deB64(s){ var bin = atob(String(s).replace(/\s/g, "")), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; }
+  async function blobAB64(bl){ return aB64(new Uint8Array(await bl.arrayBuffer())); }
   function guardar(){ sessionStorage.setItem(KB, JSON.stringify(B)); }
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function gh(ruta, opciones){
     opciones = opciones || {};
     var h = { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token, "X-GitHub-Api-Version": "2022-11-28" };
     if (opciones.body) h["Content-Type"] = "application/json";
     return fetch(API + ruta, { method: opciones.method || "GET", headers: h, body: opciones.body, cache: "no-store" });
+  }
+  async function api(ruta, metodo, cuerpo){
+    var r = await gh(ruta, { method: metodo || "GET", body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+    if (!r.ok){ var e = new Error("GitHub " + r.status); e.status = r.status; throw e; }
+    return r.json();
   }
   function separar(txt){
     var k = txt.lastIndexOf("window.LEXAI =");
@@ -40,10 +49,19 @@
     if (j.slice(-1) === ";") j = j.slice(0, -1);
     return { cab: txt.slice(0, k), datos: JSON.parse(j) };
   }
+  function textoContenido(datos){ return B.cab + "window.LEXAI = " + JSON.stringify(datos, null, 2) + ";\n"; }
   function recargar(aviso){
     if (aviso) sessionStorage.setItem(KA, aviso);
     sessionStorage.setItem(KS, JSON.stringify({ y: window.scrollY, h: location.hash }));
     location.reload();
+  }
+  function mensajeError(e){
+    if (!e || !e.status) return (e && e.message) || "No hubo conexión con GitHub. Revisá tu internet e intentá de nuevo.";
+    if (e.status === 401) return "La autorización de GitHub venció o fue revocada. Activá de nuevo el perfil de administrador con una autorización nueva.";
+    if (e.status === 403 || e.status === 404) return "La autorización de GitHub no permite escribir en el repositorio lexai.";
+    if (e.status === 409 || e.status === 422) return "El contenido cambió desde otro lugar. Recargá la página e intentá de nuevo.";
+    if (e.status === 413) return "El archivo es demasiado grande para GitHub.";
+    return "GitHub no respondió (" + e.status + "). Intentá de nuevo en unos minutos.";
   }
   async function clave(contrasena, sal){
     var base = await crypto.subtle.importKey("raw", enc.encode(contrasena), "PBKDF2", false, ["deriveKey"]);
@@ -61,7 +79,7 @@
     return dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: deB64(obj.iv) }, k, deB64(obj.datos)));
   }
 
-  /* ---------- lectura del contenido vigente en GitHub ---------- */
+  /* ---------- contenido vigente en GitHub ---------- */
   async function cargarDesdeGitHub(){
     var f = await gh("/contents/" + RUTA + "?ref=" + RAMA);
     if (f.status === 401) throw new Error("La autorización de GitHub venció o fue revocada. Activá de nuevo el perfil de administrador con una autorización nueva.");
@@ -69,15 +87,12 @@
     if (!f.ok) throw new Error("GitHub no respondió (" + f.status + "). Intentá de nuevo en unos minutos.");
     var j = await f.json();
     var partes = separar(dec.decode(deB64(j.content)));
-    B = { sha: j.sha, cab: partes.cab, datos: partes.datos, previo: null };
+    var previo = B && B.previo || null;
+    B = { sha: j.sha, cab: partes.cab, datos: partes.datos, previo: previo };
     guardar();
   }
-  function iniciarSesion(t){
-    token = t; sessionStorage.setItem(KT, t);
-  }
-  function cerrarSesion(){
-    sessionStorage.removeItem(KT); sessionStorage.removeItem(KB); token = ""; B = null;
-  }
+  function iniciarSesion(t){ token = t; sessionStorage.setItem(KT, t); }
+  function cerrarSesion(){ sessionStorage.removeItem(KT); sessionStorage.removeItem(KB); token = ""; B = null; }
 
   /* ---------- pantalla de entrada: pestañas y formularios ---------- */
   var tabVis = $("tabVis"), tabAdm = $("tabAdm");
@@ -101,7 +116,6 @@
       var i = $("admClave"), m = i.type === "password"; i.type = m ? "text" : "password";
       this.textContent = m ? "Ocultar" : "Mostrar"; this.setAttribute("aria-pressed", String(m)); i.focus();
     });
-
     var fallos = 0, bloqueo = 0;
     $("admLogin").addEventListener("submit", async function(e){
       e.preventDefault();
@@ -115,21 +129,17 @@
         if (!r.ok) throw new Error("No se pudo verificar la clave (" + r.status + "). Intentá de nuevo.");
         var obj = await r.json(), t;
         try { t = await descifrar(obj, c); }
-        catch (x) {
-          fallos++; if (fallos >= 5){ fallos = 0; bloqueo = Date.now() + 30000; }
-          throw new Error("La clave de administrador no es correcta.");
-        }
+        catch (x) { fallos++; if (fallos >= 5){ fallos = 0; bloqueo = Date.now() + 30000; } throw new Error("La clave de administrador no es correcta."); }
         iniciarSesion(t);
         await cargarDesdeGitHub();
         $("admClave").value = "";
-        recargar("Bienvenido, administrador. Usá ◀ ▶ para mover, ★ para destacar y ✕ para eliminar. Cada cambio se publica al instante.");
+        recargar("Bienvenido, administrador. Mantené presionada una pieza para moverla o arrastrala al borrador para eliminarla.");
       } catch (x) {
         if (token && !B) cerrarSesion();
         err.textContent = x.message || "No hubo conexión. Revisá tu internet e intentá de nuevo.";
       }
       bt.disabled = false; bt.textContent = "Entrar como administrador";
     });
-
     $("admAct").addEventListener("submit", async function(e){
       e.preventDefault();
       var err = $("actErr"), bt = $("actBtn");
@@ -150,7 +160,7 @@
         if (r.status === 403 || r.status === 404) throw new Error("La autorización de GitHub no permite escribir. Al crearla, en «Contents» elegí «Read and write».");
         if (!r.ok) throw new Error("No se pudo guardar la activación (" + r.status + "). Intentá de nuevo.");
         $("actClave").value = $("actClave2").value = $("actLlave").value = "";
-        recargar("Perfil de administrador activado. Desde ahora entrás solo con tu clave, en cualquier dispositivo, en uno o dos minutos.");
+        recargar("Perfil de administrador activado. Desde ahora entrás solo con tu clave, en cualquier dispositivo.");
       } catch (x) {
         cerrarSesion();
         err.textContent = x.message || "No hubo conexión con GitHub. Revisá tu internet e intentá de nuevo.";
@@ -159,119 +169,384 @@
     });
   }
 
-  /* Salir (barra superior o pie): cierra también la sesión de administrador */
+  /* Salir: cierra también la sesión de administrador */
   document.addEventListener("click", function(e){
     if (e.target.closest && e.target.closest("[data-salir]") && token){ cerrarSesion(); setTimeout(function(){ location.reload(); }, 60); }
   });
 
   if (!B) return restaurarScroll();
 
-  /* ---------- perfil administrador activo ---------- */
-  var NOMBRE = { videos: "el video", afiches: "el afiche", capsulas: "la cápsula", noticiasLegales: "la noticia" };
+  /* =================== PERFIL ADMINISTRADOR ACTIVO =================== */
+  var NOMBRE = { videos: "Video", afiches: "Afiche", capsulas: "Cápsula", noticiasLegales: "Noticia" };
   var ocupado = false;
 
-  async function publicar(datos, mensaje){
-    var texto = B.cab + "window.LEXAI = " + JSON.stringify(datos, null, 2) + ";\n";
-    var r = await gh("/contents/" + RUTA, { method: "PUT", body: JSON.stringify({ message: mensaje, content: aB64(enc.encode(texto)), sha: B.sha, branch: RAMA }) });
-    if (r.ok){ B.sha = (await r.json()).content.sha; return ""; }
-    if (r.status === 409 || r.status === 422){ await cargarDesdeGitHub(); return "conflicto"; }
-    if (r.status === 401) return "La autorización de GitHub venció. Activá de nuevo el perfil de administrador con una autorización nueva.";
-    if (r.status === 403 || r.status === 404) return "La autorización de GitHub no permite escribir en el repositorio lexai.";
-    return "No se pudo publicar (" + r.status + "). Intentá de nuevo en unos minutos.";
-  }
+  /* Las piezas recién subidas tardan un minuto en estar en el sitio publicado:
+     mientras tanto, el administrador las ve directamente desde GitHub. */
+  document.addEventListener("error", function(e){
+    var t = e.target; if (!t || !t.getAttribute) return;
+    var s = t.getAttribute("src") || "";
+    if ((t.tagName === "IMG" || t.tagName === "VIDEO") && /^medios\//.test(s) && !t.dataset.crudo){ t.dataset.crudo = "1"; t.src = CRUDO + s; }
+  }, true);
 
-  async function aplicar(tipo, id, acc){
-    if (ocupado) return;
-    var antes = JSON.stringify(B.datos), d = JSON.parse(antes), L = d[tipo];
-    if (!Array.isArray(L)) return;
-    var i = -1; for (var k = 0; k < L.length; k++) if (L[k].id === id) { i = k; break; }
-    if (i < 0) return;
-    var t = L[i].titulo, msg, aviso;
-    if (acc === "eliminar"){
-      if (!confirm("¿Eliminar " + NOMBRE[tipo] + " «" + t + "» del sitio?")) return;
-      L.splice(i, 1);
-      if (tipo === "videos" && d.estreno === id) d.estreno = L.length ? L[0].id : "";
-      msg = "Elimina «" + t + "»"; aviso = "Se eliminó «" + t + "».";
-    } else if (acc === "antes" && i > 0){
-      var a = L[i - 1]; L[i - 1] = L[i]; L[i] = a; msg = "Mueve «" + t + "»"; aviso = "Se movió «" + t + "».";
-    } else if (acc === "despues" && i < L.length - 1){
-      var b = L[i + 1]; L[i + 1] = L[i]; L[i] = b; msg = "Mueve «" + t + "»"; aviso = "Se movió «" + t + "».";
-    } else if (acc === "estrella" && tipo === "videos"){
-      d.estreno = id; msg = "Elige «" + t + "» como video de estreno"; aviso = "«" + t + "» es ahora el video de estreno.";
-    } else if (acc === "estrella" && tipo === "afiches"){
-      if (L[i].destacado){ delete L[i].destacado; msg = "Quita de destacados «" + t + "»"; aviso = "«" + t + "» ya no está destacado."; }
-      else {
-        var dest = L.filter(function(x){ return x.destacado; });
-        if (dest.length >= 2){
-          var sale = dest[dest.length - 1];
-          if (!confirm("Ya hay dos afiches destacados. «" + sale.titulo + "» dejará su lugar a «" + t + "». ¿Continuar?")) return;
-          delete sale.destacado;
-        }
-        L[i].destacado = true; msg = "Destaca «" + t + "»"; aviso = "«" + t + "» quedó destacado junto al estreno.";
-      }
-    } else return;
-    await ejecutar(d, msg + " desde el perfil administrador", aviso, antes);
+  function bloquear(si, texto){
+    ocupado = si; document.body.classList.toggle("admOcupado", si);
+    if (texto) estado(texto);
   }
-
+  async function publicarDatos(d, mensaje){
+    var r = await gh("/contents/" + RUTA, { method: "PUT", body: JSON.stringify({ message: mensaje, content: aB64(enc.encode(textoContenido(d))), sha: B.sha, branch: RAMA }) });
+    if (r.ok){ B.sha = (await r.json()).content.sha; return; }
+    var e = new Error("GitHub " + r.status); e.status = r.status; throw e;
+  }
   async function ejecutar(d, mensaje, aviso, antes){
-    ocupado = true; document.body.classList.add("admOcupado"); estado("Publicando…");
+    if (ocupado) return;
+    bloquear(true, "Publicando…");
     try {
-      var r = await publicar(d, mensaje);
-      if (!r){
-        B.datos = d; B.previo = antes; guardar();
-        recargar(aviso + " Los visitantes lo verán en uno o dos minutos.");
-        return;
-      }
-      if (r === "conflicto") return recargar("El contenido se había actualizado desde otro lugar. Ya se cargó la versión vigente: repetí el cambio.");
-      estado(r);
-    } catch (e) { estado("No hubo conexión con GitHub. Revisá tu internet e intentá de nuevo."); }
-    ocupado = false; document.body.classList.remove("admOcupado");
+      await publicarDatos(d, mensaje + " desde el perfil administrador");
+      B.datos = d; B.previo = antes; guardar();
+      recargar(aviso);
+    } catch (e) {
+      if (e.status === 409 || e.status === 422){ try { await cargarDesdeGitHub(); } catch (x) {} return recargar("El contenido se había actualizado desde otro lugar. Ya se cargó la versión vigente: repetí el cambio."); }
+      bloquear(false, mensajeError(e));
+    }
+  }
+  function copia(){ return JSON.parse(JSON.stringify(B.datos)); }
+  function buscar(L, id){ for (var k = 0; k < L.length; k++) if (L[k].id === id) return k; return -1; }
+
+  function eliminar(tipo, id){
+    var antes = JSON.stringify(B.datos), d = copia(), L = d[tipo], i = buscar(L || [], id);
+    if (i < 0) return;
+    var t = L[i].titulo; L.splice(i, 1);
+    if (tipo === "videos" && d.estreno === id) d.estreno = L.length ? L[0].id : "";
+    ejecutar(d, "Elimina «" + t + "»", "Se eliminó «" + t + "». Si fue un error, tocá «Deshacer».", antes);
+  }
+  /* Nuevo orden: las piezas visibles ocupan, en el orden arrastrado, los lugares que ya tenían */
+  function reordenar(grid){
+    var antes = JSON.stringify(B.datos), d = copia(), cambio = false, porTipo = {};
+    grid.querySelectorAll("[data-tipo][data-id]").forEach(function(el){ (porTipo[el.dataset.tipo] = porTipo[el.dataset.tipo] || []).push(el.dataset.id); });
+    Object.keys(porTipo).forEach(function(tipo){
+      var L = d[tipo], ids = porTipo[tipo], visibles = {}, lugares = [], porId = {};
+      ids.forEach(function(id){ visibles[id] = 1; });
+      L.forEach(function(x, i){ porId[x.id] = x; if (visibles[x.id]) lugares.push(i); });
+      ids.forEach(function(id, k){ if (L[lugares[k]].id !== id){ cambio = true; L[lugares[k]] = porId[id]; } });
+    });
+    if (!cambio) return;
+    ejecutar(d, "Reordena el contenido", "Nuevo orden guardado.", antes);
+  }
+  function estrella(tipo, id){
+    var antes = JSON.stringify(B.datos), d = copia(), L = d[tipo], i = buscar(L || [], id);
+    if (i < 0) return;
+    var t = L[i].titulo;
+    if (tipo === "videos"){
+      if (d.estreno === id) return;
+      d.estreno = id; return ejecutar(d, "Elige «" + t + "» como video de estreno", "«" + t + "» es ahora el video de estreno.", antes);
+    }
+    if (L[i].destacado){ delete L[i].destacado; return ejecutar(d, "Quita de destacados «" + t + "»", "«" + t + "» ya no está destacado.", antes); }
+    var dest = L.filter(function(x){ return x.destacado; });
+    var aviso = "«" + t + "» quedó destacado junto al estreno.";
+    if (dest.length >= 2){ delete dest[dest.length - 1].destacado; aviso += " «" + dest[dest.length - 1].titulo + "» dejó su lugar."; }
+    L[i].destacado = true;
+    ejecutar(d, "Destaca «" + t + "»", aviso, antes);
   }
 
-  /* ---------- interfaz ---------- */
-  var ICO = {
-    antes: '<svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>',
-    despues: '<svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>',
-    estrella: '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
-    eliminar: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'
-  };
-  function boton(acc, titulo, extra, desactivado){
-    return '<span class="adm-b ' + (extra || "") + '" role="button" tabindex="0" data-acc="' + acc + '" title="' + titulo + '" aria-label="' + titulo + '"' + (desactivado ? ' aria-disabled="true"' : "") + ">" + ICO[acc] + "</span>";
-  }
+  /* ---------- estrella sobre afiches y videos ---------- */
+  var ICO_ESTRELLA = '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
   function decorar(){
     document.querySelectorAll("[data-tipo][data-id]").forEach(function(el){
-      var tipo = el.dataset.tipo, id = el.dataset.id, L = B.datos[tipo] || [], i = -1;
-      for (var k = 0; k < L.length; k++) if (L[k].id === id) { i = k; break; }
-      if (i < 0) return;
-      var html = boton("antes", "Mover antes", "", i === 0) + boton("despues", "Mover después", "", i === L.length - 1);
-      if (tipo === "afiches") html += boton("estrella", L[i].destacado ? "Quitar de destacados" : "Destacar junto al estreno", L[i].destacado ? "on" : "");
-      if (tipo === "videos") html += boton("estrella", B.datos.estreno === id ? "Video de estreno" : "Poner como video de estreno", B.datos.estreno === id ? "on" : "");
-      html += boton("eliminar", "Eliminar", "x");
-      var s = document.createElement("span"); s.className = "adm"; s.innerHTML = html;
-      el.classList.add("adm-on"); el.appendChild(s);
+      el.classList.add("adm-on");
+      var tipo = el.dataset.tipo, id = el.dataset.id;
+      if ((tipo !== "afiches" && tipo !== "videos") || el.querySelector(".adm")) return;
+      var L = B.datos[tipo] || [], i = buscar(L, id); if (i < 0) return;
+      var on = tipo === "videos" ? B.datos.estreno === id : !!L[i].destacado;
+      var titulo = tipo === "videos" ? (on ? "Video de estreno" : "Poner como video de estreno") : (on ? "Quitar de destacados" : "Destacar junto al estreno");
+      var s = document.createElement("span"); s.className = "adm";
+      s.innerHTML = '<span class="adm-b' + (on ? " on" : "") + '" role="button" tabindex="0" data-acc="estrella" title="' + titulo + '" aria-label="' + titulo + '">' + ICO_ESTRELLA + "</span>";
+      el.appendChild(s);
     });
   }
   function accionar(e){
     var b = e.target.closest && e.target.closest(".adm-b"); if (!b) return;
     if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault(); e.stopPropagation();
-    if (b.getAttribute("aria-disabled") === "true") return;
-    var el = b.closest("[data-tipo]"); aplicar(el.dataset.tipo, el.dataset.id, b.dataset.acc);
+    var el = b.closest("[data-tipo]"); estrella(el.dataset.tipo, el.dataset.id);
   }
+
+  /* ---------- arrastrar para mover; soltar en el borrador para eliminar ---------- */
+  var papelera = document.createElement("div");
+  papelera.className = "papelera"; papelera.setAttribute("aria-hidden", "true");
+  papelera.innerHTML = '<svg viewBox="0 0 24 24"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L11 21"/><path d="M22 21H7M5 11l9 9"/></svg><span>Soltá aquí para eliminar</span>';
+  document.body.appendChild(papelera);
+  var px = -1, py = -1, sobre = false, arrastrando = false, ignorarClick = 0;
+  function seguir(x, y){
+    px = x; py = y; if (!arrastrando) return;
+    var r = papelera.getBoundingClientRect();
+    var dentro = x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 18 && y <= r.bottom + 12;
+    if (dentro !== sobre){ sobre = dentro; papelera.classList.toggle("activa", dentro); if (dentro && navigator.vibrate) try { navigator.vibrate(25); } catch (e) {} }
+  }
+  document.addEventListener("touchmove", function(e){ var t = e.touches && e.touches[0]; if (t) seguir(t.clientX, t.clientY); }, { passive: true, capture: true });
+  document.addEventListener("mousemove", function(e){ seguir(e.clientX, e.clientY); }, true);
+  document.addEventListener("pointermove", function(e){ seguir(e.clientX, e.clientY); }, true);
+  document.addEventListener("click", function(e){ if (Date.now() - ignorarClick < 450){ e.preventDefault(); e.stopPropagation(); } }, true);
+
+  function iniciarArrastre(grid){
+    if (!grid || grid._lexSortable || !window.Sortable || !grid.querySelector("[data-tipo][data-id]")) return;
+    grid._lexSortable = window.Sortable.create(grid, {
+      draggable: "[data-tipo][data-id]", filter: ".adm-b", preventOnFilter: false,
+      animation: 180, delay: 280, delayOnTouchOnly: true, touchStartThreshold: 8,
+      forceFallback: true, fallbackOnBody: true, fallbackTolerance: 5,
+      ghostClass: "adm-fantasma", chosenClass: "adm-elegido", dragClass: "adm-arrastre",
+      scroll: true, bubbleScroll: true, scrollSensitivity: 70, scrollSpeed: 14,
+      onChoose: function(){ if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {} },
+      onMove: function(ev){ return ev.related.dataset.tipo === ev.dragged.dataset.tipo; },
+      onStart: function(){ arrastrando = true; sobre = false; document.body.classList.add("admArrastrando"); papelera.classList.remove("activa"); },
+      onEnd: function(ev){
+        arrastrando = false; document.body.classList.remove("admArrastrando"); papelera.classList.remove("activa");
+        ignorarClick = Date.now();
+        var el = ev.item;
+        if (sobre){ sobre = false; el.style.opacity = ".25"; return eliminar(el.dataset.tipo, el.dataset.id); }
+        if (ev.oldIndex !== ev.newIndex) reordenar(grid);
+      }
+    });
+  }
+  function prepararArrastre(){
+    iniciarArrastre($("coleccion"));
+    iniciarArrastre(document.querySelector("#listaCapsulas .rejilla"));
+    iniciarArrastre(document.querySelector("#listaRadar .rejilla"));
+  }
+
+  /* ---------- subir material ---------- */
+  function slug(t){
+    return String(t || "pieza").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "pieza";
+  }
+  function sello(){ return Date.now().toString(36); }
+  function extension(nombre, tipo){
+    var m = /\.([a-z0-9]{2,5})$/i.exec(nombre || ""); if (m) return m[1].toLowerCase();
+    return ({ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "video/mp4": "mp4" })[tipo] || "bin";
+  }
+  function cargarImagen(fuente){
+    return new Promise(function(res, rej){
+      var i = new Image(); i.onload = function(){ res(i); }; i.onerror = function(){ rej(new Error("No se pudo leer la imagen.")); };
+      i.src = typeof fuente === "string" ? fuente : URL.createObjectURL(fuente);
+    });
+  }
+  function lienzoDe(img, anchoMax, recorte){
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, sx = 0, sy = 0, sw = w, sh = h;
+    if (recorte){ sh = Math.min(h, Math.round(w * recorte)); }
+    var s = Math.min(1, anchoMax / sw), c = document.createElement("canvas");
+    c.width = Math.round(sw * s); c.height = Math.round(sh * s);
+    var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    return c;
+  }
+  function comprimir(c){
+    return new Promise(function(res){
+      c.toBlob(function(b){
+        if (b && b.type === "image/webp") return res({ blob: b, ext: "webp" });
+        c.toBlob(function(j){ res({ blob: j, ext: "jpg" }); }, "image/jpeg", 0.86);
+      }, "image/webp", 0.86);
+    });
+  }
+  function cuadroDeVideo(file){
+    return new Promise(function(res){
+      var v = document.createElement("video"), url = URL.createObjectURL(file), listo = false;
+      var fin = function(b){ if (listo) return; listo = true; URL.revokeObjectURL(url); res(b); };
+      setTimeout(function(){ fin(null); }, 12000);
+      v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+      v.onloadeddata = function(){ try { v.currentTime = Math.min(1, (v.duration || 2) / 3); } catch (e) { fin(null); } };
+      v.onseeked = function(){
+        try {
+          var c = document.createElement("canvas"), s = Math.min(1, 1280 / v.videoWidth);
+          c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
+          c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+          c.toBlob(function(b){ fin(b); }, "image/jpeg", 0.85);
+        } catch (e) { fin(null); }
+      };
+      v.onerror = function(){ fin(null); };
+      v.load();
+    });
+  }
+  var pdfjsCarga = null;
+  function pdfjs(){
+    if (!pdfjsCarga) pdfjsCarga = import(new URL("vendor/pdfjs/pdf.min.js", location.href).href).then(function(m){
+      m.GlobalWorkerOptions.workerSrc = new URL("vendor/pdfjs/pdf.worker.min.js", location.href).href; return m;
+    });
+    return pdfjsCarga;
+  }
+  async function paginasDePdf(file, avance){
+    var m = await pdfjs();
+    var doc = await m.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    if (doc.numPages > 40) throw new Error("El PDF tiene más de 40 páginas.");
+    var lienzos = [];
+    for (var p = 1; p <= doc.numPages; p++){
+      avance("Preparando la página " + p + " de " + doc.numPages + "…");
+      var pg = await doc.getPage(p), v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 1200 / v1.width });
+      var c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      await pg.render({ canvasContext: g, viewport: vp }).promise;
+      lienzos.push(c);
+    }
+    return lienzos;
+  }
+
+  /* Un solo commit con los archivos nuevos y el contenido actualizado */
+  async function commitArchivos(archivos, mensaje, d, avance){
+    var ref = await api("/git/ref/heads/" + RAMA), cabeza = ref.object.sha;
+    var com = await api("/git/commits/" + cabeza), arbol = [], shaContenido = null;
+    archivos.push({ ruta: RUTA, b64: aB64(enc.encode(textoContenido(d))) });
+    for (var i = 0; i < archivos.length; i++){
+      avance("Subiendo " + (i + 1) + " de " + archivos.length + "…");
+      var bl = await api("/git/blobs", "POST", { content: archivos[i].b64, encoding: "base64" });
+      arbol.push({ path: archivos[i].ruta, mode: "100644", type: "blob", sha: bl.sha });
+      if (archivos[i].ruta === RUTA) shaContenido = bl.sha;
+    }
+    avance("Publicando…");
+    var t = await api("/git/trees", "POST", { base_tree: com.tree.sha, tree: arbol });
+    var nc = await api("/git/commits", "POST", { message: mensaje + " desde el perfil administrador", tree: t.sha, parents: [cabeza] });
+    await api("/git/refs/heads/" + RAMA, "PATCH", { sha: nc.sha });
+    B.sha = shaContenido;
+  }
+
+  var FORMULARIOS = {
+    pantalla: {
+      titulo: "Subir a Publicidad en línea", boton: "Subir afiche o video",
+      campos: '<label>Tipo<select name="tipo"><option value="afiche">Afiche (imagen)</option><option value="video">Video (MP4)</option></select></label>' +
+        '<label>Archivo<input type="file" name="archivo" accept="image/*,video/mp4,video/*" required></label>' +
+        '<label>Título<input type="text" name="titulo" required maxlength="140" placeholder="Título que verán los visitantes"></label>' +
+        '<label class="rec"><input type="checkbox" name="destacar"> Destacar junto al video de estreno (afiches)</label>'
+    },
+    capsulas: {
+      titulo: "Subir una cápsula legal", boton: "Subir cápsula",
+      campos: '<label>Archivo (PDF, o imágenes de las páginas en orden)<input type="file" name="archivo" accept="application/pdf,image/*" multiple required></label>' +
+        '<label>Título<input type="text" name="titulo" required maxlength="160"></label>' +
+        '<label>Tema<input type="text" name="tema" list="admTemasCap" required maxlength="60" placeholder="Por ejemplo: Sucesorios"></label>' +
+        '<div class="dos"><label>Número<input type="text" name="numero" maxlength="40" placeholder="Cápsula 08-2025"></label>' +
+        '<label>Fecha<input type="date" name="fecha" required></label></div>'
+    },
+    radar: {
+      titulo: "Subir una noticia legal", boton: "Subir noticia",
+      campos: '<label>Imagen de la noticia<input type="file" name="archivo" accept="image/*" required></label>' +
+        '<label>Título<input type="text" name="titulo" required maxlength="180" placeholder="Título que defina el contenido"></label>' +
+        '<label>Tema<input type="text" name="tema" list="admTemasNL" required maxlength="60" placeholder="Por ejemplo: Jurisprudencia"></label>'
+    }
+  };
+  function temas(lista){ var v = {}; (lista || []).forEach(function(x){ if (x.tema) v[x.tema] = 1; }); return Object.keys(v).map(function(t){ return '<option value="' + esc(t) + '">'; }).join(""); }
+  function abrirSubida(seccion){
+    if (ocupado) return;
+    var f = FORMULARIOS[seccion], dl = document.createElement("dialog");
+    dl.className = "admDlg admSubida";
+    dl.innerHTML = '<form novalidate><h3>' + f.titulo + '</h3>' + f.campos +
+      '<datalist id="admTemasCap">' + temas(B.datos.capsulas) + '</datalist><datalist id="admTemasNL">' + temas(B.datos.noticiasLegales) + '</datalist>' +
+      '<p class="err" role="alert"></p><p class="avance" role="status"></p>' +
+      '<div class="fila"><button type="button" class="btn sec" data-cerrar>Cancelar</button><button type="submit" class="btn pri">Subir y publicar</button></div></form>';
+    document.body.appendChild(dl);
+    var fm = dl.querySelector("form"), err = dl.querySelector(".err"), av = dl.querySelector(".avance"), enviar = fm.querySelector("[type=submit]");
+    if (fm.fecha) fm.fecha.value = new Date().toISOString().slice(0, 10);
+    dl.querySelector("[data-cerrar]").addEventListener("click", function(){ if (!ocupado) dl.close(); });
+    dl.addEventListener("close", function(){ dl.remove(); });
+    dl.addEventListener("cancel", function(e){ if (ocupado) e.preventDefault(); });
+    fm.addEventListener("submit", async function(e){
+      e.preventDefault(); err.textContent = "";
+      var archivos = fm.archivo.files, titulo = fm.titulo.value.trim();
+      if (!archivos.length){ err.textContent = "Elegí el archivo."; return; }
+      if (!titulo){ err.textContent = "Escribí el título."; return; }
+      if (fm.tema && !fm.tema.value.trim()){ err.textContent = "Escribí el tema."; return; }
+      enviar.disabled = true; bloquear(true);
+      var avance = function(t){ av.textContent = t; };
+      try {
+        avance("Revisando la versión vigente…");
+        await cargarDesdeGitHub();
+        var antes = JSON.stringify(B.datos), d = copia(), r = await preparar(seccion, fm, archivos, titulo, d, avance);
+        await commitArchivos(r.archivos, r.mensaje, d, avance);
+        B.datos = d; B.previo = antes; guardar();
+        recargar(r.aviso + " Los visitantes lo verán en uno o dos minutos.");
+      } catch (x) {
+        err.textContent = x.status ? mensajeError(x) : (x.message || "No se pudo subir."); av.textContent = "";
+        enviar.disabled = false; bloquear(false);
+      }
+    });
+    dl.showModal();
+  }
+  async function preparar(seccion, fm, archivos, titulo, d, avance){
+    var id = slug(titulo) + "-" + sello(), salida = [];
+    if (seccion === "pantalla"){
+      var file = archivos[0], esVideo = fm.tipo.value === "video" || /^video\//.test(file.type);
+      if (esVideo){
+        if (file.size > 95 * 1024 * 1024) throw new Error("El video pesa más de 95 MB, el máximo que admite GitHub. Exportalo con menor tamaño.");
+        if (!/mp4$/i.test(file.name) && file.type !== "video/mp4") throw new Error("El video debe estar en formato MP4 para que se reproduzca en todos los teléfonos.");
+        avance("Preparando la portada del video…");
+        var ruta = "medios/videos/" + id + ".mp4", cuadro = await cuadroDeVideo(file), portada = "";
+        avance("Leyendo el video…");
+        salida.push({ ruta: ruta, b64: await blobAB64(file) });
+        if (cuadro){ portada = "medios/videos/" + id + ".jpg"; salida.push({ ruta: portada, b64: await blobAB64(cuadro) }); }
+        (d.videos = d.videos || []).unshift({ id: "video-" + sello(), titulo: titulo, archivo: ruta, portada: portada });
+        return { archivos: salida, mensaje: "Sube el video «" + titulo + "»", aviso: "Se subió el video «" + titulo + "»." };
+      }
+      if (!/^image\//.test(file.type)) throw new Error("El afiche debe ser una imagen (JPG, PNG o WebP).");
+      if (file.size > 20 * 1024 * 1024) throw new Error("La imagen pesa más de 20 MB.");
+      var rutaA = "medios/afiches/" + id + "." + extension(file.name, file.type);
+      salida.push({ ruta: rutaA, b64: await blobAB64(file) });
+      var af = { id: "af-" + sello(), titulo: titulo, archivo: rutaA };
+      if (fm.destacar.checked){
+        var dest = d.afiches.filter(function(x){ return x.destacado; });
+        if (dest.length >= 2) delete dest[dest.length - 1].destacado;
+        af.destacado = true;
+      }
+      d.afiches.unshift(af);
+      return { archivos: salida, mensaje: "Sube el afiche «" + titulo + "»", aviso: "Se subió el afiche «" + titulo + "»." };
+    }
+    if (seccion === "capsulas"){
+      var lienzos = [], lista = Array.prototype.slice.call(archivos);
+      if (lista.length === 1 && (lista[0].type === "application/pdf" || /\.pdf$/i.test(lista[0].name))) lienzos = await paginasDePdf(lista[0], avance);
+      else {
+        if (lista.some(function(f){ return !/^image\//.test(f.type); })) throw new Error("Subí un PDF o imágenes de las páginas.");
+        for (var k = 0; k < lista.length; k++){ avance("Preparando la página " + (k + 1) + " de " + lista.length + "…"); lienzos.push(lienzoDe(await cargarImagen(lista[k]), 1400)); }
+      }
+      var paginas = [];
+      for (var p = 0; p < lienzos.length; p++){
+        var cp = await comprimir(lienzos[p]), rp = "medios/capsulas/" + id + "-p" + (p + 1) + "." + cp.ext;
+        salida.push({ ruta: rp, b64: await blobAB64(cp.blob) }); paginas.push(rp);
+      }
+      var tapa = await comprimir(lienzoDe(await cargarImagen(lienzos[0].toDataURL("image/png")), 640, 1.25));
+      var rTapa = "medios/capsulas/" + id + "-portada." + tapa.ext;
+      salida.push({ ruta: rTapa, b64: await blobAB64(tapa.blob) });
+      (d.capsulas = d.capsulas || []).unshift({ id: "cap-" + sello(), numero: fm.numero.value.trim(), titulo: titulo, tema: fm.tema.value.trim(), fecha: fm.fecha.value, portada: rTapa, paginas: paginas });
+      return { archivos: salida, mensaje: "Sube la cápsula «" + titulo + "»", aviso: "Se subió la cápsula «" + titulo + "»." };
+    }
+    var img = archivos[0];
+    if (!/^image\//.test(img.type)) throw new Error("La noticia debe ser una imagen (JPG, PNG o WebP).");
+    var b, ext;
+    if (img.size > 4 * 1024 * 1024){ var cn = await comprimir(lienzoDe(await cargarImagen(img), 1600)); b = cn.blob; ext = cn.ext; }
+    else { b = img; ext = extension(img.name, img.type); }
+    var rN = "medios/noticias/" + id + "." + ext;
+    salida.push({ ruta: rN, b64: await blobAB64(b) });
+    (d.noticiasLegales = d.noticiasLegales || []).unshift({ id: "nl-" + sello(), tema: fm.tema.value.trim(), titulo: titulo, imagen: rN });
+    return { archivos: salida, mensaje: "Sube la noticia «" + titulo + "»", aviso: "Se subió la noticia «" + titulo + "»." };
+  }
+  function botonesSubir(){
+    ["pantalla", "capsulas", "radar"].forEach(function(s){
+      var cab = document.querySelector("#" + s + " .cab"); if (!cab || document.querySelector("#" + s + " .admAcciones")) return;
+      var d = document.createElement("div"); d.className = "admAcciones";
+      d.innerHTML = '<button type="button" class="btn pri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' + FORMULARIOS[s].boton + '</button>' +
+        '<span>Mantené presionada una pieza para moverla. Arrastrala hasta el borrador para eliminarla.</span>';
+      d.querySelector("button").addEventListener("click", function(){ abrirSubida(s); });
+      cab.insertAdjacentElement(s === "pantalla" ? "afterend" : "afterend", d);
+    });
+    var escenario = document.querySelector("#pantalla .escenario"), acc = document.querySelector("#pantalla .admAcciones");
+    if (escenario && acc) escenario.insertAdjacentElement("afterend", acc);
+  }
+
+  /* ---------- barra del administrador ---------- */
   function estado(t){ var s = $("admEstado"); if (s) s.textContent = t; }
   function barra(){
     var d = document.createElement("div"); d.className = "admBar"; d.id = "admBar"; d.setAttribute("role", "region"); d.setAttribute("aria-label", "Perfil administrador");
-    d.innerHTML = '<b>Perfil administrador</b><span id="admEstado" role="status" aria-live="polite"></span>' +
-      '<button type="button" id="admDeshacer">Deshacer último cambio</button>';
+    d.innerHTML = '<b>Perfil administrador</b><span id="admEstado" role="status" aria-live="polite"></span><button type="button" id="admDeshacer">Deshacer</button>';
     document.body.appendChild(d);
     var aviso = sessionStorage.getItem(KA); sessionStorage.removeItem(KA);
-    estado(aviso || "◀ ▶ mover · ★ destacar · ✕ eliminar. Cada cambio se publica al instante.");
+    estado(aviso || "Mantené presionada una pieza para moverla · arrastrala al borrador para eliminarla · ★ destacar.");
     var dz = $("admDeshacer"); dz.disabled = !B.previo;
     dz.addEventListener("click", function(){
       if (ocupado || !B.previo) return;
-      if (!confirm("¿Deshacer el último cambio?")) return;
-      var d2 = JSON.parse(B.previo);
-      ejecutar(d2, "Deshace el último cambio desde el perfil administrador", "Se deshizo el último cambio.", null);
+      var previo = B.previo;
+      ejecutar(JSON.parse(previo), "Deshace el último cambio", "Se deshizo el último cambio.", null);
     });
   }
   function restaurarScroll(){
@@ -282,8 +557,12 @@
   }
 
   document.body.classList.add("modoAdm");
-  decorar(); barra();
+  decorar(); barra(); botonesSubir();
   document.addEventListener("click", accionar, true);
   document.addEventListener("keydown", accionar, true);
+  var s = document.createElement("script");
+  s.src = "vendor/Sortable.min.js"; s.onload = prepararArrastre; document.head.appendChild(s);
+  var obs = new MutationObserver(function(){ decorar(); prepararArrastre(); });
+  ["coleccion", "listaCapsulas", "listaRadar", "destacados"].forEach(function(id){ var el = $(id); if (el) obs.observe(el, { childList: true }); });
   restaurarScroll();
 })();
