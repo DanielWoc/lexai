@@ -29,16 +29,14 @@ window.LEXAI = {
     {
       "id": "video-prueba-b",
       "titulo": "Prueba HDR",
-      "archivo": "medios/subidas/prueba-hdr.mkv",
-      "portada": "medios/videos/prueba-hdr.jpg",
-      "procesando": true
+      "archivo": "medios/videos/prueba-hdr.mp4",
+      "portada": "medios/videos/prueba-hdr.jpg"
     },
     {
       "id": "video-prueba-a",
       "titulo": "Prueba iPhone",
-      "archivo": "medios/subidas/prueba-iphone.mov",
-      "portada": "medios/videos/prueba-iphone.jpg",
-      "procesando": true
+      "archivo": "medios/videos/prueba-iphone.mp4",
+      "portada": "medios/videos/prueba-iphone.jpg"
     },
     {
       "id": "video-02",
