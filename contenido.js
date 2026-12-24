@@ -127,14 +127,14 @@ window.LEXAI = {
       "archivo": "medios/afiches/12-base-cargadora-explosion.jpg"
     },
     {
-      "id": "af-06",
-      "titulo": "LexAi · Tu asistente jurídico personalizado",
-      "archivo": "medios/afiches/06-empaque-lexai.webp"
-    },
-    {
       "id": "af-13",
       "titulo": "LexAi y LexAi Power Kit (con escáner)",
       "archivo": "medios/afiches/13-empaques-power-kit-11.webp"
+    },
+    {
+      "id": "af-06",
+      "titulo": "LexAi · Tu asistente jurídico personalizado",
+      "archivo": "medios/afiches/06-empaque-lexai.webp"
     }
   ],
   "capsulas": [
