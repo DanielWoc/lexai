@@ -29,10 +29,8 @@ window.LEXAI = {
     {
       "id": "video-my25dl3o",
       "titulo": "LexAi como figura de colección. Edición limitada (diciembre 2026)",
-      "archivo": "medios/subidas/lexai-como-figura-de-coleccion-edicion-l-my25dbep.mov",
-      "portada": "medios/videos/lexai-como-figura-de-coleccion-edicion-l-my25dbep.jpg",
-      "procesando": true,
-      "partes": 3
+      "archivo": "medios/videos/lexai-como-figura-de-coleccion-edicion-l-my25dbep.mp4",
+      "portada": "medios/videos/lexai-como-figura-de-coleccion-edicion-l-my25dbep.jpg"
     },
     {
       "id": "video-02",
