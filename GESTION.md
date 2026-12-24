@@ -30,6 +30,7 @@ GitHub Pages vuelve a publicar el sitio en uno o dos minutos. **La dirección no
 
 - Al entrar por el enlace o el QR, el sitio pide una clave. Con cualquiera de las claves vigentes se abre todo el contenido; el navegador la recuerda en ese dispositivo.
 - JUDIX es un sitio aparte y sigue abierto sin clave.
+- El botón «Salir» (barra superior y pie de página) cierra la sesión en ese dispositivo: para volver a entrar se pide de nuevo la clave.
 - Las claves **no** están escritas en el sitio: `acceso.js` guarda solo sus huellas cifradas (SHA-256 con sal).
 - Para agregar, cambiar o quitar una clave, pídaselo a Claude: se regenera la lista de huellas. Al quitar una clave, quien la usaba deberá ingresar una vigente.
 - Es una medida disuasoria: GitHub Pages es un alojamiento estático, sin servidor que verifique la clave.

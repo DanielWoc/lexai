@@ -67,6 +67,10 @@
       try { localStorage.setItem(LLAVE, h); } catch (e) {}
       document.documentElement.classList.remove("cerrado");
       return true;
+    },
+    salir: function(){
+      try { localStorage.removeItem(LLAVE); } catch (e) {}
+      document.documentElement.classList.add("cerrado");
     }
   };
 })();
