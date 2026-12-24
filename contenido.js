@@ -64,6 +64,12 @@ window.LEXAI = {
   ],
   "afiches": [
     {
+      "id": "af-my27ar18",
+      "titulo": "LexAi… colecciónalo",
+      "archivo": "medios/afiches/lexai-coleccionalo-my27aowc.jpeg",
+      "destacado": true
+    },
+    {
       "id": "af-10",
       "titulo": "No es solo IA. Es trámite resuelto.",
       "archivo": "medios/afiches/10-no-es-solo-ia.webp",
@@ -72,8 +78,7 @@ window.LEXAI = {
     {
       "id": "af-16",
       "titulo": "No es una figura. Es tu estación jurídica inteligente",
-      "archivo": "medios/afiches/16-estacion-juridica-inteligente.webp",
-      "destacado": true
+      "archivo": "medios/afiches/16-estacion-juridica-inteligente.webp"
     },
     {
       "id": "af-04",
