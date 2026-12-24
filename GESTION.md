@@ -34,3 +34,12 @@ GitHub Pages vuelve a publicar el sitio en uno o dos minutos. **La dirección no
 - Las claves **no** están escritas en el sitio: `acceso.js` guarda solo sus huellas cifradas (SHA-256 con sal).
 - Para agregar, cambiar o quitar una clave, pídaselo a Claude: se regenera la lista de huellas. Al quitar una clave, quien la usaba deberá ingresar una vigente.
 - Es una medida disuasoria: GitHub Pages es un alojamiento estático, sin servidor que verifique la clave.
+
+## Modo administrador (desde el propio sitio)
+
+- En el pie de página, tocá **«Administrador»** y pegá tu llave personal de GitHub (token). La llave se guarda solo en tu navegador; nunca queda en el repositorio.
+- Cómo crear la llave: <https://github.com/settings/personal-access-tokens/new> → nombre «LexAi administrador» → *Repository access*: **Only select repositories → lexai** → *Permissions*: **Contents: Read and write** → *Generate token*.
+- Sobre cada video, afiche, cápsula y noticia aparecen los controles: **◀ ▶** mover de lugar, **★** destacar un afiche junto al estreno o elegir el video de estreno, y **✕** eliminar.
+- Los cambios se acumulan en un borrador. **«Publicar cambios»** los guarda en GitHub (reescribe `contenido.js`) y quienes visiten el sitio los ven en uno o dos minutos. **«Descartar»** vuelve a la versión publicada. **«Salir del modo»** cierra el modo administrador.
+- Eliminar quita la pieza del sitio; el archivo original queda en la carpeta `medios/` por si hiciera falta recuperarla.
+- Agregar material nuevo (subir videos, afiches, cápsulas o noticias) se hace por medio de Claude.
