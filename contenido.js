@@ -62,6 +62,11 @@ window.LEXAI = {
   ],
   "afiches": [
     {
+      "id": "af-my27cpwn",
+      "titulo": "Ya salió LexAi - figura de colección (Diciembre 2026)",
+      "archivo": "medios/afiches/ya-salio-lexai-figura-de-coleccion-dicie-my27cnsq.jpeg"
+    },
+    {
       "id": "af-my27ar18",
       "titulo": "LexAi… colecciónalo",
       "archivo": "medios/afiches/lexai-coleccionalo-my27aowc.jpeg",
