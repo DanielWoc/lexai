@@ -27,17 +27,17 @@ window.LEXAI = {
   "estreno": "video-01",
   "videos": [
     {
-      "id": "video-01",
-      "titulo": "Video 1 · título pendiente",
-      "archivo": "medios/videos/video-01.mp4",
-      "portada": "medios/videos/video-01.jpg",
-      "formato": "vertical"
-    },
-    {
       "id": "video-02",
       "titulo": "¡LexAi evoluciona! Versión 42",
       "archivo": "medios/videos/video-02-version-42.mp4",
       "portada": "medios/videos/video-02-version-42.jpg",
+      "formato": "vertical"
+    },
+    {
+      "id": "video-01",
+      "titulo": "Video 1 · título pendiente",
+      "archivo": "medios/videos/video-01.mp4",
+      "portada": "medios/videos/video-01.jpg",
       "formato": "vertical"
     },
     {
