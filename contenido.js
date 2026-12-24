@@ -149,17 +149,6 @@ window.LEXAI = {
   ],
   "capsulas": [
     {
-      "id": "cap-venta-bienes",
-      "numero": "Cápsula 06-2025",
-      "titulo": "Venta de bienes en el proceso sucesorio",
-      "tema": "Sucesorios",
-      "fecha": "2025-09-10",
-      "portada": "medios/capsulas/cap-venta-bienes-sucesorio-portada.webp",
-      "paginas": [
-        "medios/capsulas/cap-venta-bienes-sucesorio.webp"
-      ]
-    },
-    {
       "id": "cap-07-2025",
       "numero": "Cápsula 7-2025",
       "titulo": "Localización de derechos indivisos",
@@ -171,6 +160,17 @@ window.LEXAI = {
         "medios/capsulas/cap-07-2025-derechos-indivisos-p2.webp",
         "medios/capsulas/cap-07-2025-derechos-indivisos-p3.webp",
         "medios/capsulas/cap-07-2025-derechos-indivisos-p4.webp"
+      ]
+    },
+    {
+      "id": "cap-venta-bienes",
+      "numero": "Cápsula 06-2025",
+      "titulo": "Venta de bienes en el proceso sucesorio",
+      "tema": "Sucesorios",
+      "fecha": "2025-09-10",
+      "portada": "medios/capsulas/cap-venta-bienes-sucesorio-portada.webp",
+      "paginas": [
+        "medios/capsulas/cap-venta-bienes-sucesorio.webp"
       ]
     },
     {
