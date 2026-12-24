@@ -4,6 +4,9 @@
 Los videos que el administrador sube desde el sitio llegan en su formato
 original (MOV del iPhone, MKV, WebM, AVI, MP4 con HEVC...) a medios/subidas/
 y quedan en contenido.js con "procesando": true, ocultos para los visitantes.
+Los videos de más de 16 MB llegan en partes (ARCHIVO.parte01, .parte02…,
+"partes": N), porque GitHub no acepta envíos grandes desde el navegador;
+aquí se unen antes de convertirlos.
 Este programa los convierte a MP4 (H.264 + AAC, inicio rápido), que se
 reproduce en cualquier teléfono y navegador, genera la portada si falta,
 borra el original y deja el video visible.
@@ -111,6 +114,15 @@ def portada(video_mp4, salida):
                    "-vf", "scale='min(1280,iw)':-2", "-q:v", "3", salida])
 
 
+def partes_de(v):
+    n = int(v.get("partes") or 0)
+    return [f"{v['archivo']}.parte{i:02d}" for i in range(1, n + 1)]
+
+
+def archivos_subidos(v):
+    return partes_de(v) or [v["archivo"]]
+
+
 def destino(v):
     base = os.path.splitext(os.path.basename(v["archivo"]))[0]
     return "medios/videos/" + base + ".mp4"
@@ -119,13 +131,23 @@ def destino(v):
 def convertir(carpeta):
     cab, datos = leer()
     resultado = {}
+    os.makedirs(carpeta, exist_ok=True)
     for v in pendientes(datos):
         entrada = v["archivo"]
-        r = {"original": entrada}
+        r = {"original": entrada, "borrar": archivos_subidos(v)}
         print(f"«{v.get('titulo', v['id'])}» ({entrada})")
+        unido = None
         try:
-            if not os.path.isfile(entrada):
-                raise RuntimeError("no se encontró el archivo subido")
+            faltan = [a for a in archivos_subidos(v) if not os.path.isfile(a)]
+            if faltan:
+                raise RuntimeError(f"no se encontró el archivo subido ({len(faltan)} faltante/s)")
+            if partes_de(v):  # se reconstruye el archivo original, byte a byte
+                unido = entrada = os.path.join(carpeta, "unido-" + os.path.basename(v["archivo"]))
+                with open(unido, "wb") as salida:
+                    for parte in partes_de(v):
+                        with open(parte, "rb") as f:
+                            shutil.copyfileobj(f, salida, 1 << 20)
+                print(f"  {len(partes_de(v))} partes unidas ({os.path.getsize(unido) // 1048576} MB)")
             mp4 = destino(v)
             convertir_uno(entrada, os.path.join(carpeta, mp4))
             r.update(ok=True, archivo=mp4)
@@ -140,8 +162,10 @@ def convertir(carpeta):
         except Exception as e:  # noqa: BLE001 — se informa y se marca la falla
             print(f"  NO SE PUDO CONVERTIR: {e}", file=sys.stderr)
             r.update(ok=False, motivo=str(e))
+        finally:
+            if unido and os.path.isfile(unido):
+                os.remove(unido)
         resultado[v["id"]] = r
-    os.makedirs(carpeta, exist_ok=True)
     with open(os.path.join(carpeta, "resultado.json"), "w", encoding="utf-8") as f:
         json.dump(resultado, f, ensure_ascii=False, indent=2)
     print(f"{len(resultado)} video(s) procesado(s).")
@@ -167,10 +191,13 @@ def integrar(carpeta):
             if r.get("portada"):
                 v["portada"] = r["portada"]
             v.pop("falla", None)
-            if os.path.isfile(r["original"]):
-                os.remove(r["original"])
+            v.pop("partes", None)
         else:
             v["falla"] = True
+        # El original (o sus partes) ya no sirve: convertido, o ilegible para ffmpeg
+        for a in r.get("borrar") or [r["original"]]:
+            if os.path.isfile(a):
+                os.remove(a)
         hechos.append(v.get("titulo", v["id"]))
     if hechos:
         escribir(cab, datos)

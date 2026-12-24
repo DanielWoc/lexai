@@ -36,9 +36,15 @@
     if (opciones.body) h["Content-Type"] = "application/json";
     return fetch(API + ruta, { method: opciones.method || "GET", headers: h, body: opciones.body, cache: "no-store" });
   }
-  async function api(ruta, metodo, cuerpo){
+  /* Error con el código y el motivo exacto que da GitHub, y el paso en que ocurrió */
+  async function fallo(r, paso){
+    var detalle = ""; try { detalle = (await r.json()).message || ""; } catch (x) {}
+    var e = new Error("GitHub " + r.status + (detalle ? ": " + detalle : ""));
+    e.status = r.status; e.detalle = detalle; e.paso = paso || ""; return e;
+  }
+  async function api(ruta, metodo, cuerpo, paso){
     var r = await gh(ruta, { method: metodo || "GET", body: cuerpo ? JSON.stringify(cuerpo) : undefined });
-    if (!r.ok){ var e = new Error("GitHub " + r.status); e.status = r.status; throw e; }
+    if (!r.ok) throw await fallo(r, paso);
     return r.json();
   }
   function separar(txt){
@@ -55,12 +61,16 @@
     location.reload();
   }
   function mensajeError(e){
+    if (e instanceof TypeError) return "Se cortó la conexión con GitHub. Revisá tu internet e intentá de nuevo.";
     if (!e || !e.status) return (e && e.message) || "No hubo conexión con GitHub. Revisá tu internet e intentá de nuevo.";
+    var d = e.detalle || "", paso = e.paso ? " al " + e.paso : "";
     if (e.status === 401) return "La autorización de GitHub venció o fue revocada. Activá de nuevo el perfil de administrador con una autorización nueva.";
+    if (e.status === 403 && /rate limit|abuse|secondary/i.test(d)) return "GitHub pidió una pausa por exceso de solicitudes. Esperá un minuto e intentá de nuevo.";
     if (e.status === 403 || e.status === 404) return "La autorización de GitHub no permite escribir en el repositorio lexai.";
-    if (e.status === 409 || e.status === 422) return "El contenido cambió desde otro lugar. Recargá la página e intentá de nuevo.";
-    if (e.status === 413) return "El archivo es demasiado grande para GitHub.";
-    return "GitHub no respondió (" + e.status + "). Intentá de nuevo en unos minutos.";
+    if (e.status === 409) return "El contenido cambió desde otro lugar. Recargá la página e intentá de nuevo.";
+    if (e.status === 413 || /too large/i.test(d)) return "GitHub rechazó el archivo por su tamaño" + paso + ".";
+    if (e.status === 422) return "GitHub rechazó el cambio" + paso + (d ? " («" + d + "»)" : "") + ". Recargá la página e intentá de nuevo.";
+    return "GitHub no respondió (código " + e.status + ")" + paso + ". Intentá de nuevo en unos minutos.";
   }
   async function clave(contrasena, sal){
     var base = await crypto.subtle.importKey("raw", enc.encode(contrasena), "PBKDF2", false, ["deriveKey"]);
@@ -197,7 +207,7 @@
   async function publicarDatos(d, mensaje){
     var r = await gh("/contents/" + RUTA, { method: "PUT", body: JSON.stringify({ message: mensaje, content: aB64(enc.encode(textoContenido(d))), sha: B.sha, branch: RAMA }) });
     if (r.ok){ B.sha = (await r.json()).content.sha; return; }
-    var e = new Error("GitHub " + r.status); e.status = r.status; throw e;
+    throw await fallo(r, "guardar el cambio");
   }
   /* Cada cambio es una operación sobre los datos. Si GitHub avisa que el contenido
      cambió mientras tanto (por ejemplo, terminó la conversión de un video), se toma
@@ -422,13 +432,22 @@
       r.readAsDataURL(blob);
     });
   }
-  async function subirBlob(blob){
-    var b64 = await aBase64(blob);
-    var r = await fetch(API + "/git/blobs", { method: "POST", cache: "no-store",
-      headers: { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token, "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
-      body: new Blob(['{"encoding":"base64","content":"', b64, '"}'], { type: "application/json" }) });
-    if (!r.ok){ var e = new Error("GitHub " + r.status); e.status = r.status; throw e; }
-    return (await r.json()).sha;
+  /* GitHub rechaza envíos de más de unos 40 MB: los videos grandes viajan en partes de 16 MB */
+  var TROZO = 16 * 1024 * 1024, MAX_VIDEO = 200 * 1024 * 1024;
+  async function subirBlob(blob, paso){
+    for (var intento = 0; ; intento++){
+      try {
+        var b64 = await aBase64(blob);
+        var r = await fetch(API + "/git/blobs", { method: "POST", cache: "no-store",
+          headers: { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token, "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
+          body: new Blob(['{"encoding":"base64","content":"', b64, '"}'], { type: "application/json" }) });
+        b64 = null;
+        if (r.ok) return (await r.json()).sha;
+        var e = await fallo(r, paso);
+        if (r.status < 500 || intento >= 2) throw e;
+      } catch (x) { if (x.status || intento >= 2) throw x; }   /* corte de red o falla pasajera: se reintenta */
+      await new Promise(function(res){ setTimeout(res, 2000 * (intento + 1)); });
+    }
   }
 
   /* Un solo commit con los archivos nuevos y el contenido actualizado. El contenido se
@@ -437,21 +456,21 @@
     var medios = [];
     for (var i = 0; i < archivos.length; i++){
       avance(archivos[i].texto || ("Subiendo " + (i + 1) + " de " + archivos.length + "…"));
-      medios.push({ path: archivos[i].ruta, mode: "100644", type: "blob", sha: await subirBlob(archivos[i].blob) });
+      medios.push({ path: archivos[i].ruta, mode: "100644", type: "blob", sha: await subirBlob(archivos[i].blob, archivos[i].paso || "subir el archivo") });
     }
     for (var intento = 0; intento < 4; intento++){
       avance("Publicando…");
-      var ref = await api("/git/ref/heads/" + RAMA), cabeza = ref.object.sha;
-      var com = await api("/git/commits/" + cabeza);
-      var f = await api("/contents/" + RUTA + "?ref=" + cabeza);
+      var ref = await api("/git/ref/heads/" + RAMA, "GET", null, "leer la versión vigente"), cabeza = ref.object.sha;
+      var com = await api("/git/commits/" + cabeza, "GET", null, "leer la versión vigente");
+      var f = await api("/contents/" + RUTA + "?ref=" + cabeza, "GET", null, "leer la versión vigente");
       var partes = separar(dec.decode(deB64(f.content))), antes = JSON.stringify(partes.datos), d = JSON.parse(antes);
       aplicar(d);
       B.cab = partes.cab;
-      var bl = await api("/git/blobs", "POST", { content: aB64(enc.encode(textoContenido(d))), encoding: "base64" });
-      var t = await api("/git/trees", "POST", { base_tree: com.tree.sha, tree: medios.concat([{ path: RUTA, mode: "100644", type: "blob", sha: bl.sha }]) });
-      var nc = await api("/git/commits", "POST", { message: mensaje + " desde el perfil administrador", tree: t.sha, parents: [cabeza] });
-      try { await api("/git/refs/heads/" + RAMA, "PATCH", { sha: nc.sha }); }
-      catch (e) { if ((e.status === 409 || e.status === 422) && intento < 3) continue; throw e; }
+      var bl = await api("/git/blobs", "POST", { content: aB64(enc.encode(textoContenido(d))), encoding: "base64" }, "preparar el contenido");
+      var t = await api("/git/trees", "POST", { base_tree: com.tree.sha, tree: medios.concat([{ path: RUTA, mode: "100644", type: "blob", sha: bl.sha }]) }, "armar la publicación");
+      var nc = await api("/git/commits", "POST", { message: mensaje + " desde el perfil administrador", tree: t.sha, parents: [cabeza] }, "armar la publicación");
+      try { await api("/git/refs/heads/" + RAMA, "PATCH", { sha: nc.sha }, "publicar"); }
+      catch (e) { if ((e.status === 409 || (e.status === 422 && /fast.?forward/i.test(e.detalle || "fast forward"))) && intento < 3) continue; throw e; }
       B = { sha: bl.sha, cab: partes.cab, datos: d, previo: antes }; guardar();
       return;
     }
@@ -464,7 +483,7 @@
       titulo: "Subir a Publicidad en línea", boton: "Subir afiche o video",
       campos: '<label>Tipo<select name="tipo"><option value="afiche">Afiche (imagen)</option><option value="video">Video (cualquier formato)</option></select></label>' +
         '<label>Archivo<input type="file" name="archivo" accept="image/*,video/*,.mov,.mkv,.avi,.wmv,.3gp,.mts,.m2ts,.m4v,.webm,.flv,.mpg,.mpeg" required></label>' +
-        '<p class="nota" hidden>Sirve cualquier formato de video (MOV del iPhone, MP4, WebM, AVI, MKV…) de hasta 95 MB. GitHub lo convierte solo a MP4 para que se vea en todo teléfono: tarda unos minutos.</p>' +
+        '<p class="nota" hidden>Sirve cualquier formato de video (MOV del iPhone, MP4, WebM, AVI, MKV…) de hasta 200 MB. GitHub lo convierte solo a MP4 para que se vea en todo teléfono: tarda unos minutos.</p>' +
         '<label>Título<input type="text" name="titulo" required maxlength="140" placeholder="Título que verán los visitantes"></label>' +
         '<label class="rec"><input type="checkbox" name="destacar"> Destacar junto al video de estreno</label>'
     },
@@ -534,16 +553,24 @@
     if (seccion === "pantalla"){
       var file = archivos[0], esVideo = esArchivoVideo(file) || (fm.tipo.value === "video" && !/^image\//.test(file.type));
       if (esVideo){
-        if (file.size > 95 * 1024 * 1024) throw new Error("El video pesa " + Math.round(file.size / 1048576) + " MB y GitHub admite hasta 95 MB. Recortalo o grabalo en 1080p (no en 4K) y probá de nuevo.");
+        if (file.size > MAX_VIDEO) throw new Error("El video pesa " + Math.round(file.size / 1048576) + " MB y el máximo es 200 MB. Recortalo o grabalo en 1080p (no en 4K) y probá de nuevo.");
         /* El original va a medios/subidas/; GitHub lo convierte a MP4 y lo publica solo */
         var original = "medios/subidas/" + id + "." + extension(file.name, file.type), portada = "medios/videos/" + id + ".jpg";
         avance("Preparando la portada del video…");
         var cuadro = await cuadroDeVideo(file);
-        salida.push({ ruta: original, blob: file, texto: "Subiendo el video (" + Math.max(1, Math.round(file.size / 1048576)) + " MB). Según la conexión, puede tardar unos minutos…" });
-        if (cuadro) salida.push({ ruta: portada, blob: cuadro, texto: "Subiendo la portada…" });
+        var mb = Math.max(1, Math.round(file.size / 1048576)), partes = file.size > TROZO ? Math.ceil(file.size / TROZO) : 0;
+        if (!partes) salida.push({ ruta: original, blob: file, paso: "subir el video", texto: "Subiendo el video (" + mb + " MB)…" });
+        for (var k = 0; k < partes; k++) salida.push({ ruta: original + ".parte" + (k < 9 ? "0" : "") + (k + 1), blob: file.slice(k * TROZO, Math.min(file.size, (k + 1) * TROZO)),
+          paso: "subir la parte " + (k + 1) + " de " + partes + " del video",
+          texto: "Subiendo el video (" + mb + " MB): parte " + (k + 1) + " de " + partes + " · " + Math.round(k * 100 / partes) + " %. No cierres esta página…" });
+        if (cuadro) salida.push({ ruta: portada, blob: cuadro, paso: "subir la portada", texto: "Subiendo la portada…" });
         return { archivos: salida, mensaje: "Sube el video «" + titulo + "»",
           aviso: "Se subió el video «" + titulo + "». GitHub lo está convirtiendo para que se vea en todo teléfono; los visitantes lo verán en unos 2 o 3 minutos.",
-          aplicar: function(d){ (d.videos = d.videos || []).unshift({ id: "video-" + sello(), titulo: titulo, archivo: original, portada: portada, procesando: true }); } };
+          aplicar: function(d){
+            var v = { id: "video-" + sello(), titulo: titulo, archivo: original, portada: portada, procesando: true };
+            if (partes) v.partes = partes;   /* GitHub une las partes antes de convertir */
+            (d.videos = d.videos || []).unshift(v);
+          } };
       }
       if (!/^image\//.test(file.type)) throw new Error("El afiche debe ser una imagen (JPG, PNG o WebP).");
       if (file.size > 20 * 1024 * 1024) throw new Error("La imagen pesa más de 20 MB.");
