@@ -29,10 +29,8 @@ window.LEXAI = {
     {
       "id": "video-my279gp9",
       "titulo": "Salió la colección de Agentes de IA… empezando con LexAi (edición limitada - diciembre 2026)",
-      "archivo": "medios/subidas/salio-la-coleccion-de-agentes-de-ia-empe-my2792r3.mov",
-      "portada": "medios/videos/salio-la-coleccion-de-agentes-de-ia-empe-my2792r3.jpg",
-      "procesando": true,
-      "partes": 4
+      "archivo": "medios/videos/salio-la-coleccion-de-agentes-de-ia-empe-my2792r3.mp4",
+      "portada": "medios/videos/salio-la-coleccion-de-agentes-de-ia-empe-my2792r3.jpg"
     },
     {
       "id": "video-my25dl3o",
