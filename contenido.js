@@ -77,11 +77,6 @@ window.LEXAI = {
       "archivo": "medios/afiches/03-trabaja-mas-inteligente.webp"
     },
     {
-      "id": "af-01",
-      "titulo": "LexAi: asistente de resoluciones de trámite",
-      "archivo": "medios/afiches/01-despacho-escritos-pendientes.webp"
-    },
-    {
       "id": "af-19",
       "titulo": "LexAi: asistente de resoluciones de trámite (vertical)",
       "archivo": "medios/afiches/19-no-es-solo-ia-vertical.jpg"
