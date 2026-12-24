@@ -24,7 +24,7 @@ window.LEXAI = {
     "titulo": "Bitácora de origen · Acta de nacimiento digital de LexAi",
     "archivo": "medios/origen/acta-nacimiento-digital.webp"
   },
-  "estreno": "video-01",
+  "estreno": "video-02",
   "videos": [
     {
       "id": "video-02",
