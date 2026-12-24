@@ -134,6 +134,17 @@ window.LEXAI = {
   ],
   "capsulas": [
     {
+      "id": "cap-05-2025",
+      "numero": "Cápsula 05-2025",
+      "titulo": "¿Embargos en un proceso sucesorio?",
+      "tema": "Sucesorios",
+      "fecha": "2025-03-12",
+      "portada": "medios/capsulas/cap-05-2025-embargos-sucesorio-portada.webp",
+      "paginas": [
+        "medios/capsulas/cap-05-2025-embargos-sucesorio.webp"
+      ]
+    },
+    {
       "id": "cap-07-2025",
       "numero": "Cápsula 7-2025",
       "titulo": "Localización de derechos indivisos",
@@ -172,17 +183,6 @@ window.LEXAI = {
         "medios/capsulas/cap-06-2025-informaciones-posesorias-p4.webp",
         "medios/capsulas/cap-06-2025-informaciones-posesorias-p5.webp",
         "medios/capsulas/cap-06-2025-informaciones-posesorias-p6.webp"
-      ]
-    },
-    {
-      "id": "cap-05-2025",
-      "numero": "Cápsula 05-2025",
-      "titulo": "¿Embargos en un proceso sucesorio?",
-      "tema": "Sucesorios",
-      "fecha": "2025-03-12",
-      "portada": "medios/capsulas/cap-05-2025-embargos-sucesorio-portada.webp",
-      "paginas": [
-        "medios/capsulas/cap-05-2025-embargos-sucesorio.webp"
       ]
     },
     {
