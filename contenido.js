@@ -140,11 +140,6 @@ window.LEXAI = {
       "id": "af-13",
       "titulo": "LexAi y LexAi Power Kit (con escáner)",
       "archivo": "medios/afiches/13-empaques-power-kit-11.webp"
-    },
-    {
-      "id": "af-18",
-      "titulo": "Documento elaborado por LexAi",
-      "archivo": "medios/afiches/18-documento-elaborado-por-lexai.webp"
     }
   ],
   "capsulas": [
