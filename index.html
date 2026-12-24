@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="cerrado">
 <head>
 <meta charset="utf-8">
 <title>LexAi</title>
@@ -7,6 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="LexAi: del expediente al borrador, en minutos. Campañas, cápsulas, sala de casos y radar legal.">
 <meta name="theme-color" content="#06152b">
+<meta name="robots" content="noindex, nofollow">
+<script src="acceso.js"></script>
 <link rel="icon" href="medios/lexai/lexai-mini.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -213,16 +215,89 @@ dialog.visor::backdrop{background:rgba(2,8,20,.85)}
 .hojas{display:grid;gap:14px;width:min(100%,880px)}
 .lienzo .hojas img{width:100%;max-width:100%;max-height:none;border-radius:6px;background:#fff}
 .capsula .t small{display:block;color:var(--muted);font-weight:400;font-size:13.5px;margin-top:5px}
+/* Puerta de acceso */
+html.cerrado body>*:not(#puerta){display:none!important}
+html:not(.cerrado) #puerta{display:none}
+#puerta{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:24px 18px;overflow:auto;background:radial-gradient(900px 520px at 50% -10%,rgba(47,211,255,.16),transparent 70%),radial-gradient(700px 500px at 50% 120%,rgba(30,123,255,.14),transparent 70%),var(--bg)}
+.puerta-caja{width:min(430px,100%);text-align:center;background:linear-gradient(180deg,rgba(15,43,85,.92),rgba(10,33,66,.92));border:1px solid var(--line);border-radius:22px;padding:30px 26px 26px;box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 0 1px rgba(47,211,255,.06) inset}
+.puerta-caja img{display:block;margin:0 auto;width:104px;height:104px;object-fit:contain;filter:drop-shadow(0 0 18px rgba(47,211,255,.35));animation:lx-bob 4.2s ease-in-out infinite}
+.puerta-caja .kick{margin:10px 0 2px;color:var(--cy);font:700 13px/1.2 var(--fb);letter-spacing:.16em;text-transform:uppercase}
+.puerta-caja h1{margin:4px 0 8px;font:800 clamp(26px,6vw,32px)/1.15 var(--fh);color:var(--ink)}
+.puerta-caja p{margin:0 0 18px;color:var(--muted);font-size:16px}
+.puerta-campo{display:flex;gap:8px;align-items:stretch;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:5px}
+.puerta-campo:focus-within{border-color:var(--cy);box-shadow:0 0 0 3px rgba(47,211,255,.18)}
+.puerta-campo input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--ink);font:600 18px/1 var(--fb);letter-spacing:.06em;padding:12px 10px}
+.puerta-campo button{flex:none;background:transparent;border:0;color:var(--muted);padding:0 10px;cursor:pointer;font:600 14px var(--fb)}
+.puerta-caja .btn{width:100%;font:700 17px var(--fb);cursor:pointer;justify-content:center;margin-top:14px}
+.puerta-error{min-height:24px;margin:12px 0 0;color:#ff9b9b;font-weight:600;font-size:15px}
+.puerta-nota{margin:14px 0 0!important;font-size:14px!important;color:var(--muted)}
+.puerta-caja .lexai{font-family:var(--fh)}
 /* Protección del material */
 img,video{-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .marco img,.pieza img,.lienzo img,.acta img,.portada img{pointer-events:none}
-body.cubierto img:not(.lx img),body.cubierto video{filter:blur(28px) brightness(.45);transition:none}
+body.cubierto img:not(.lx img):not(#puerta img),body.cubierto video{filter:blur(28px) brightness(.45);transition:none}
 .avisoProt{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:100;background:#0b2347;border:1px solid var(--cy);color:var(--ink);padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s}
 .avisoProt.ver{opacity:1}
 @media print{body>*{display:none!important}body::before{content:"La impresión de este sitio está deshabilitada. Material protegido de LexAi.";display:block;padding:40px;font:18px/1.5 sans-serif;color:#000}}
 </style>
 </head>
 <body>
+
+<div id="puerta" role="dialog" aria-modal="true" aria-labelledby="puertaTitulo">
+  <form class="puerta-caja" id="puertaForm" autocomplete="off" novalidate>
+    <img src="medios/lexai/lexai-mini.webp" alt="LexAi" width="104" height="104">
+    <div class="kick">Acceso privado</div>
+    <h1 id="puertaTitulo">Bienvenido al despacho de <span class="lexai">Lex<b>Ai</b></span></h1>
+    <p>Ingresá la clave de acceso que te fue entregada.</p>
+    <label class="puerta-campo">
+      <span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Clave de acceso</span>
+      <input id="puertaClave" type="password" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Clave de acceso" required>
+      <button type="button" id="puertaVer" aria-pressed="false">Mostrar</button>
+    </label>
+    <button class="btn pri" type="submit" id="puertaEntrar">Entrar</button>
+    <p class="puerta-error" id="puertaError" role="alert" aria-live="assertive"></p>
+    <p class="puerta-nota">¿No tenés clave? Solicitala a Wálther Daniel por los medios de contacto que ya conocés.</p>
+  </form>
+  <noscript><p style="position:fixed;bottom:16px;left:0;right:0;text-align:center;color:#a9c0de">Para ingresar es necesario habilitar JavaScript en el navegador.</p></noscript>
+</div>
+<script>
+(function(){
+  var f = document.getElementById("puertaForm"), inp = document.getElementById("puertaClave"),
+      err = document.getElementById("puertaError"), ver = document.getElementById("puertaVer"),
+      btn = document.getElementById("puertaEntrar"), fallos = 0, bloqueoHasta = 0;
+  if (document.documentElement.classList.contains("cerrado")) setTimeout(function(){ try { inp.focus({preventScroll:true}); } catch(e){} }, 60);
+  ver.addEventListener("click", function(){
+    var mostrar = inp.type === "password";
+    inp.type = mostrar ? "text" : "password";
+    ver.textContent = mostrar ? "Ocultar" : "Mostrar";
+    ver.setAttribute("aria-pressed", String(mostrar));
+    inp.focus();
+  });
+  inp.addEventListener("input", function(){ err.textContent = ""; });
+  f.addEventListener("submit", function(e){
+    e.preventDefault();
+    var ahora = Date.now();
+    if (ahora < bloqueoHasta){ err.textContent = "Demasiados intentos. Esperá " + Math.ceil((bloqueoHasta - ahora) / 1000) + " segundos."; return; }
+    if (!inp.value.trim()){ err.textContent = "Escribí tu clave de acceso."; inp.focus(); return; }
+    btn.disabled = true; btn.textContent = "Verificando…";
+    setTimeout(function(){
+      var ok = window.LEXAI_ACCESO && window.LEXAI_ACCESO.probar(inp.value);
+      btn.disabled = false; btn.textContent = "Entrar";
+      if (ok){
+        inp.value = ""; err.textContent = "";
+        if (!location.hash) window.scrollTo(0, 0);
+        else { var d = document.getElementById(location.hash.slice(1)); if (d) d.scrollIntoView(); }
+        window.dispatchEvent(new Event("resize"));
+        return;
+      }
+      fallos++;
+      if (fallos >= 5){ bloqueoHasta = Date.now() + 30000; fallos = 0; err.textContent = "Demasiados intentos. Esperá 30 segundos."; }
+      else err.textContent = "La clave no es válida. Verificala e intentá de nuevo.";
+      inp.select();
+    }, 30);
+  });
+})();
+</script>
 
 <header class="top">
   <div class="wrap">
