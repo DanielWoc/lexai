@@ -542,7 +542,7 @@
         salida.push({ ruta: original, blob: file, texto: "Subiendo el video (" + Math.max(1, Math.round(file.size / 1048576)) + " MB). Según la conexión, puede tardar unos minutos…" });
         if (cuadro) salida.push({ ruta: portada, blob: cuadro, texto: "Subiendo la portada…" });
         return { archivos: salida, mensaje: "Sube el video «" + titulo + "»",
-          aviso: "Se subió el video «" + titulo + "». GitHub lo está convirtiendo para que se vea en todo teléfono; los visitantes lo verán en unos 3 a 5 minutos.",
+          aviso: "Se subió el video «" + titulo + "». GitHub lo está convirtiendo para que se vea en todo teléfono; los visitantes lo verán en unos 2 o 3 minutos.",
           aplicar: function(d){ (d.videos = d.videos || []).unshift({ id: "video-" + sello(), titulo: titulo, archivo: original, portada: portada, procesando: true }); } };
       }
       if (!/^image\//.test(file.type)) throw new Error("El afiche debe ser una imagen (JPG, PNG o WebP).");
