@@ -27,6 +27,20 @@ window.LEXAI = {
   "estreno": "video-02",
   "videos": [
     {
+      "id": "video-prueba-b",
+      "titulo": "Prueba HDR",
+      "archivo": "medios/subidas/prueba-hdr.mkv",
+      "portada": "medios/videos/prueba-hdr.jpg",
+      "procesando": true
+    },
+    {
+      "id": "video-prueba-a",
+      "titulo": "Prueba iPhone",
+      "archivo": "medios/subidas/prueba-iphone.mov",
+      "portada": "medios/videos/prueba-iphone.jpg",
+      "procesando": true
+    },
+    {
       "id": "video-02",
       "titulo": "¡LexAi evoluciona! Versión 42",
       "archivo": "medios/videos/video-02-version-42.mp4",

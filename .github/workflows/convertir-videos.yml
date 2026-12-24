@@ -4,7 +4,7 @@ name: Convertir videos
 
 on:
   push:
-    branches: [main]
+    branches: [main, prueba-conversion]
     paths: ["medios/subidas/**"]
   workflow_dispatch:
 
