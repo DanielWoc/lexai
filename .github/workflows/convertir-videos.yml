@@ -1,0 +1,59 @@
+# LexAi · Convierte a MP4 los videos subidos desde el perfil administrador.
+# Se activa cuando llega un archivo a medios/subidas/. Detalle en .github/scripts/convertir_videos.py
+name: Convertir videos
+
+on:
+  push:
+    branches: [main]
+    paths: ["medios/subidas/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: convertir-videos-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  convertir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ¿Hay videos pendientes?
+        id: revisar
+        run: |
+          python3 -c "
+          import sys; sys.path.insert(0, '.github/scripts'); import convertir_videos as c
+          n = len(c.pendientes(c.leer()[1])); print(n, 'video(s) pendiente(s)')
+          open('$GITHUB_OUTPUT', 'a').write('hay=' + ('si' if n else 'no') + '\n')"
+
+      - name: Instalar ffmpeg
+        if: steps.revisar.outputs.hay == 'si'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null
+          ffmpeg -version | head -1
+
+      - name: Convertir
+        if: steps.revisar.outputs.hay == 'si'
+        run: python3 .github/scripts/convertir_videos.py convertir "$RUNNER_TEMP/convertidos"
+
+      - name: Publicar
+        id: publicar
+        if: steps.revisar.outputs.hay == 'si'
+        env:
+          RAMA: ${{ github.ref_name }}
+        run: |
+          git config user.name "LexAi (conversión automática)"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 .github/scripts/convertir_videos.py publicar "$RUNNER_TEMP/convertidos"
+
+      - name: Actualizar el sitio publicado
+        if: steps.publicar.outputs.publicado == 'si' && github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" --silent || echo "GitHub Pages se actualizará por su cuenta."

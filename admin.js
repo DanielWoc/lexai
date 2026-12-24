@@ -28,7 +28,6 @@
   var enc = new TextEncoder(), dec = new TextDecoder();
   function aB64(bytes){ var bin = ""; for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); }
   function deB64(s){ var bin = atob(String(s).replace(/\s/g, "")), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; }
-  async function blobAB64(bl){ return aB64(new Uint8Array(await bl.arrayBuffer())); }
   function guardar(){ sessionStorage.setItem(KB, JSON.stringify(B)); }
   function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function gh(ruta, opciones){
@@ -85,9 +84,12 @@
     if (f.status === 401) throw new Error("La autorización de GitHub venció o fue revocada. Activá de nuevo el perfil de administrador con una autorización nueva.");
     if (f.status === 403 || f.status === 404) throw new Error("La autorización de GitHub no tiene acceso al repositorio lexai. Al crearla, elegí «Only select repositories» → lexai.");
     if (!f.ok) throw new Error("GitHub no respondió (" + f.status + "). Intentá de nuevo en unos minutos.");
-    var j = await f.json();
+    tomarRemoto(await f.json());
+  }
+  /* Si el contenido cambió desde otro lugar, «Deshacer» ya no sería seguro */
+  function tomarRemoto(j){
     var partes = separar(dec.decode(deB64(j.content)));
-    var previo = B && B.previo || null;
+    var previo = B && B.sha === j.sha ? B.previo : null;
     B = { sha: j.sha, cab: partes.cab, datos: partes.datos, previo: previo };
     guardar();
   }
@@ -197,55 +199,73 @@
     if (r.ok){ B.sha = (await r.json()).content.sha; return; }
     var e = new Error("GitHub " + r.status); e.status = r.status; throw e;
   }
-  async function ejecutar(d, mensaje, aviso, antes){
+  /* Cada cambio es una operación sobre los datos. Si GitHub avisa que el contenido
+     cambió mientras tanto (por ejemplo, terminó la conversión de un video), se toma
+     la versión vigente y la operación se repite sola. */
+  async function ejecutar(op){
     if (ocupado) return;
     bloquear(true, "Publicando…");
-    try {
-      await publicarDatos(d, mensaje + " desde el perfil administrador");
-      B.datos = d; B.previo = antes; guardar();
-      recargar(aviso);
-    } catch (e) {
-      if (e.status === 409 || e.status === 422){ try { await cargarDesdeGitHub(); } catch (x) {} return recargar("El contenido se había actualizado desde otro lugar. Ya se cargó la versión vigente: repetí el cambio."); }
-      bloquear(false, mensajeError(e));
+    for (var intento = 0; intento < 3; intento++){
+      var antes = JSON.stringify(B.datos), d = copia(), r = op(d);
+      if (!r){ bloquear(false, intento ? "Ese cambio ya no era necesario: el contenido se había actualizado." : ""); return; }
+      if (r.datos) d = r.datos;
+      try {
+        await publicarDatos(d, r.mensaje + " desde el perfil administrador");
+        B.datos = d; B.previo = r.sinDeshacer ? null : antes; guardar();
+        return recargar(r.aviso);
+      } catch (e) {
+        if (e.status !== 409 && e.status !== 422) return bloquear(false, mensajeError(e));
+        try { await cargarDesdeGitHub(); } catch (x) { return bloquear(false, mensajeError(x)); }
+        if (r.datos) return recargar("El contenido se había actualizado desde otro lugar y ya no se puede deshacer. Se cargó la versión vigente.");
+      }
     }
+    recargar("El contenido estaba cambiando desde otro lugar. Ya se cargó la versión vigente: repetí el cambio.");
   }
   function copia(){ return JSON.parse(JSON.stringify(B.datos)); }
   function buscar(L, id){ for (var k = 0; k < L.length; k++) if (L[k].id === id) return k; return -1; }
 
   function eliminar(tipo, id){
-    var antes = JSON.stringify(B.datos), d = copia(), L = d[tipo], i = buscar(L || [], id);
-    if (i < 0) return;
-    var t = L[i].titulo; L.splice(i, 1);
-    if (tipo === "videos" && d.estreno === id) d.estreno = L.length ? L[0].id : "";
-    ejecutar(d, "Elimina «" + t + "»", "Se eliminó «" + t + "». Si fue un error, tocá «Deshacer».", antes);
+    ejecutar(function(d){
+      var L = d[tipo] || [], i = buscar(L, id);
+      if (i < 0) return null;
+      var t = L[i].titulo; L.splice(i, 1);
+      if (tipo === "videos" && d.estreno === id) d.estreno = L.length ? L[0].id : "";
+      return { mensaje: "Elimina «" + t + "»", aviso: "Se eliminó «" + t + "». Si fue un error, tocá «Deshacer»." };
+    });
   }
   /* Nuevo orden: las piezas visibles ocupan, en el orden arrastrado, los lugares que ya tenían */
   function reordenar(grid){
-    var antes = JSON.stringify(B.datos), d = copia(), cambio = false, porTipo = {};
+    var porTipo = {};
     grid.querySelectorAll("[data-tipo][data-id]").forEach(function(el){ (porTipo[el.dataset.tipo] = porTipo[el.dataset.tipo] || []).push(el.dataset.id); });
-    Object.keys(porTipo).forEach(function(tipo){
-      var L = d[tipo], ids = porTipo[tipo], visibles = {}, lugares = [], porId = {};
-      ids.forEach(function(id){ visibles[id] = 1; });
-      L.forEach(function(x, i){ porId[x.id] = x; if (visibles[x.id]) lugares.push(i); });
-      ids.forEach(function(id, k){ if (L[lugares[k]].id !== id){ cambio = true; L[lugares[k]] = porId[id]; } });
+    ejecutar(function(d){
+      var cambio = false;
+      Object.keys(porTipo).forEach(function(tipo){
+        var L = d[tipo] || [], porId = {}, lugares = [], ids;
+        L.forEach(function(x){ porId[x.id] = x; });
+        ids = porTipo[tipo].filter(function(id){ return porId[id]; });
+        var visibles = {}; ids.forEach(function(id){ visibles[id] = 1; });
+        L.forEach(function(x, i){ if (visibles[x.id]) lugares.push(i); });
+        ids.forEach(function(id, k){ if (L[lugares[k]].id !== id){ cambio = true; L[lugares[k]] = porId[id]; } });
+      });
+      return cambio ? { mensaje: "Reordena el contenido", aviso: "Nuevo orden guardado." } : null;
     });
-    if (!cambio) return;
-    ejecutar(d, "Reordena el contenido", "Nuevo orden guardado.", antes);
   }
   function estrella(tipo, id){
-    var antes = JSON.stringify(B.datos), d = copia(), L = d[tipo], i = buscar(L || [], id);
-    if (i < 0) return;
-    var t = L[i].titulo;
-    if (tipo === "videos"){
-      if (d.estreno === id) return;
-      d.estreno = id; return ejecutar(d, "Elige «" + t + "» como video de estreno", "«" + t + "» es ahora el video de estreno.", antes);
-    }
-    if (L[i].destacado){ delete L[i].destacado; return ejecutar(d, "Quita de destacados «" + t + "»", "«" + t + "» ya no está destacado.", antes); }
-    var dest = L.filter(function(x){ return x.destacado; });
-    var aviso = "«" + t + "» quedó destacado junto al estreno.";
-    if (dest.length >= 2){ delete dest[dest.length - 1].destacado; aviso += " «" + dest[dest.length - 1].titulo + "» dejó su lugar."; }
-    L[i].destacado = true;
-    ejecutar(d, "Destaca «" + t + "»", aviso, antes);
+    ejecutar(function(d){
+      var L = d[tipo] || [], i = buscar(L, id);
+      if (i < 0) return null;
+      var t = L[i].titulo;
+      if (tipo === "videos"){
+        if (d.estreno === id) return null;
+        d.estreno = id; return { mensaje: "Elige «" + t + "» como video de estreno", aviso: "«" + t + "» es ahora el video de estreno." };
+      }
+      if (L[i].destacado){ delete L[i].destacado; return { mensaje: "Quita de destacados «" + t + "»", aviso: "«" + t + "» ya no está destacado." }; }
+      var dest = L.filter(function(x){ return x.destacado; });
+      var aviso = "«" + t + "» quedó destacado junto al estreno.";
+      if (dest.length >= 2){ delete dest[dest.length - 1].destacado; aviso += " «" + dest[dest.length - 1].titulo + "» dejó su lugar."; }
+      L[i].destacado = true;
+      return { mensaje: "Destaca «" + t + "»", aviso: aviso };
+    });
   }
 
   /* ---------- estrella sobre afiches y videos ---------- */
@@ -256,6 +276,11 @@
       var tipo = el.dataset.tipo, id = el.dataset.id;
       if ((tipo !== "afiches" && tipo !== "videos") || el.querySelector(".adm")) return;
       var L = B.datos[tipo] || [], i = buscar(L, id); if (i < 0) return;
+      if (tipo === "videos" && (L[i].procesando || L[i].falla)){
+        var c = document.createElement("span"); c.className = "admConv" + (L[i].falla ? " mal" : "");
+        c.textContent = L[i].falla ? "No se pudo convertir este video. Arrastralo al borrador y probá con otro archivo." : "Convirtiendo para todo teléfono… Los visitantes lo verán al terminar.";
+        (el.querySelector(".marco") || el).appendChild(c);
+      }
       var on = tipo === "videos" ? B.datos.estreno === id : !!L[i].destacado;
       var titulo = tipo === "videos" ? (on ? "Video de estreno" : "Poner como video de estreno") : (on ? "Quitar de destacados" : "Destacar junto al estreno");
       var s = document.createElement("span"); s.className = "adm";
@@ -320,7 +345,8 @@
   function sello(){ return Date.now().toString(36); }
   function extension(nombre, tipo){
     var m = /\.([a-z0-9]{2,5})$/i.exec(nombre || ""); if (m) return m[1].toLowerCase();
-    return ({ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "video/mp4": "mp4" })[tipo] || "bin";
+    return ({ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "video/mp4": "mp4", "video/quicktime": "mov",
+      "video/webm": "webm", "video/x-matroska": "mkv", "video/3gpp": "3gp", "video/x-msvideo": "avi", "video/x-ms-wmv": "wmv", "video/mp2t": "ts", "video/mpeg": "mpg" })[tipo] || "bin";
   }
   function cargarImagen(fuente){
     return new Promise(function(res, rej){
@@ -387,31 +413,60 @@
     return lienzos;
   }
 
-  /* Un solo commit con los archivos nuevos y el contenido actualizado */
-  async function commitArchivos(archivos, mensaje, d, avance){
-    var ref = await api("/git/ref/heads/" + RAMA), cabeza = ref.object.sha;
-    var com = await api("/git/commits/" + cabeza), arbol = [], shaContenido = null;
-    archivos.push({ ruta: RUTA, b64: aB64(enc.encode(textoContenido(d))) });
-    for (var i = 0; i < archivos.length; i++){
-      avance("Subiendo " + (i + 1) + " de " + archivos.length + "…");
-      var bl = await api("/git/blobs", "POST", { content: archivos[i].b64, encoding: "base64" });
-      arbol.push({ path: archivos[i].ruta, mode: "100644", type: "blob", sha: bl.sha });
-      if (archivos[i].ruta === RUTA) shaContenido = bl.sha;
-    }
-    avance("Publicando…");
-    var t = await api("/git/trees", "POST", { base_tree: com.tree.sha, tree: arbol });
-    var nc = await api("/git/commits", "POST", { message: mensaje + " desde el perfil administrador", tree: t.sha, parents: [cabeza] });
-    await api("/git/refs/heads/" + RAMA, "PATCH", { sha: nc.sha });
-    B.sha = shaContenido;
+  /* Lectura en base64 nativa del navegador: rápida y sin agotar la memoria del teléfono */
+  function aBase64(blob){
+    return new Promise(function(res, rej){
+      var r = new FileReader();
+      r.onload = function(){ var s = String(r.result); res(s.slice(s.indexOf(",") + 1)); };
+      r.onerror = function(){ rej(new Error("No se pudo leer el archivo en este dispositivo.")); };
+      r.readAsDataURL(blob);
+    });
+  }
+  async function subirBlob(blob){
+    var b64 = await aBase64(blob);
+    var r = await fetch(API + "/git/blobs", { method: "POST", cache: "no-store",
+      headers: { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token, "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
+      body: new Blob(['{"encoding":"base64","content":"', b64, '"}'], { type: "application/json" }) });
+    if (!r.ok){ var e = new Error("GitHub " + r.status); e.status = r.status; throw e; }
+    return (await r.json()).sha;
   }
 
+  /* Un solo commit con los archivos nuevos y el contenido actualizado. El contenido se
+     toma de la versión vigente en ese instante, así no se pisa ningún cambio ajeno. */
+  async function commitArchivos(archivos, aplicar, mensaje, avance){
+    var medios = [];
+    for (var i = 0; i < archivos.length; i++){
+      avance(archivos[i].texto || ("Subiendo " + (i + 1) + " de " + archivos.length + "…"));
+      medios.push({ path: archivos[i].ruta, mode: "100644", type: "blob", sha: await subirBlob(archivos[i].blob) });
+    }
+    for (var intento = 0; intento < 4; intento++){
+      avance("Publicando…");
+      var ref = await api("/git/ref/heads/" + RAMA), cabeza = ref.object.sha;
+      var com = await api("/git/commits/" + cabeza);
+      var f = await api("/contents/" + RUTA + "?ref=" + cabeza);
+      var partes = separar(dec.decode(deB64(f.content))), antes = JSON.stringify(partes.datos), d = JSON.parse(antes);
+      aplicar(d);
+      B.cab = partes.cab;
+      var bl = await api("/git/blobs", "POST", { content: aB64(enc.encode(textoContenido(d))), encoding: "base64" });
+      var t = await api("/git/trees", "POST", { base_tree: com.tree.sha, tree: medios.concat([{ path: RUTA, mode: "100644", type: "blob", sha: bl.sha }]) });
+      var nc = await api("/git/commits", "POST", { message: mensaje + " desde el perfil administrador", tree: t.sha, parents: [cabeza] });
+      try { await api("/git/refs/heads/" + RAMA, "PATCH", { sha: nc.sha }); }
+      catch (e) { if ((e.status === 409 || e.status === 422) && intento < 3) continue; throw e; }
+      B = { sha: bl.sha, cab: partes.cab, datos: d, previo: antes }; guardar();
+      return;
+    }
+  }
+
+  var EXT_VIDEO = /\.(mp4|m4v|mov|qt|3gp|3g2|webm|mkv|avi|wmv|asf|flv|mpg|mpeg|mpe|vob|mts|m2ts|ts|mxf|ogv|dv|hevc|h264|h265)$/i;
+  function esArchivoVideo(f){ return /^video\//.test(f.type) || EXT_VIDEO.test(f.name || ""); }
   var FORMULARIOS = {
     pantalla: {
       titulo: "Subir a Publicidad en línea", boton: "Subir afiche o video",
-      campos: '<label>Tipo<select name="tipo"><option value="afiche">Afiche (imagen)</option><option value="video">Video (MP4)</option></select></label>' +
-        '<label>Archivo<input type="file" name="archivo" accept="image/*,video/mp4,video/*" required></label>' +
+      campos: '<label>Tipo<select name="tipo"><option value="afiche">Afiche (imagen)</option><option value="video">Video (cualquier formato)</option></select></label>' +
+        '<label>Archivo<input type="file" name="archivo" accept="image/*,video/*,.mov,.mkv,.avi,.wmv,.3gp,.mts,.m2ts,.m4v,.webm,.flv,.mpg,.mpeg" required></label>' +
+        '<p class="nota" hidden>Sirve cualquier formato de video (MOV del iPhone, MP4, WebM, AVI, MKV…) de hasta 95 MB. GitHub lo convierte solo a MP4 para que se vea en todo teléfono: tarda unos minutos.</p>' +
         '<label>Título<input type="text" name="titulo" required maxlength="140" placeholder="Título que verán los visitantes"></label>' +
-        '<label class="rec"><input type="checkbox" name="destacar"> Destacar junto al video de estreno (afiches)</label>'
+        '<label class="rec"><input type="checkbox" name="destacar"> Destacar junto al video de estreno</label>'
     },
     capsulas: {
       titulo: "Subir una cápsula legal", boton: "Subir cápsula",
@@ -440,6 +495,17 @@
     document.body.appendChild(dl);
     var fm = dl.querySelector("form"), err = dl.querySelector(".err"), av = dl.querySelector(".avance"), enviar = fm.querySelector("[type=submit]");
     if (fm.fecha) fm.fecha.value = new Date().toISOString().slice(0, 10);
+    if (seccion === "pantalla"){
+      /* El tipo se elige solo según el archivo; «Destacar» es solo para afiches */
+      var ajustar = function(e){
+        var a = fm.archivo.files[0];
+        if (a && (!e || e.target === fm.archivo)) fm.tipo.value = esArchivoVideo(a) ? "video" : "afiche";
+        var v = fm.tipo.value === "video";
+        fm.querySelector(".rec").hidden = v; fm.querySelector(".nota").hidden = !v;
+        if (v) fm.destacar.checked = false;
+      };
+      fm.archivo.addEventListener("change", ajustar); fm.tipo.addEventListener("change", ajustar); ajustar();
+    }
     dl.querySelector("[data-cerrar]").addEventListener("click", function(){ if (!ocupado) dl.close(); });
     dl.addEventListener("close", function(){ dl.remove(); });
     dl.addEventListener("cancel", function(e){ if (ocupado) e.preventDefault(); });
@@ -452,12 +518,9 @@
       enviar.disabled = true; bloquear(true);
       var avance = function(t){ av.textContent = t; };
       try {
-        avance("Revisando la versión vigente…");
-        await cargarDesdeGitHub();
-        var antes = JSON.stringify(B.datos), d = copia(), r = await preparar(seccion, fm, archivos, titulo, d, avance);
-        await commitArchivos(r.archivos, r.mensaje, d, avance);
-        B.datos = d; B.previo = antes; guardar();
-        recargar(r.aviso + " Los visitantes lo verán en uno o dos minutos.");
+        var r = await preparar(seccion, fm, archivos, titulo, avance);
+        await commitArchivos(r.archivos, r.aplicar, r.mensaje, avance);
+        recargar(r.aviso);
       } catch (x) {
         err.textContent = x.status ? mensajeError(x) : (x.message || "No se pudo subir."); av.textContent = "";
         enviar.disabled = false; bloquear(false);
@@ -465,33 +528,38 @@
     });
     dl.showModal();
   }
-  async function preparar(seccion, fm, archivos, titulo, d, avance){
+  var LUEGO = " Los visitantes lo verán en uno o dos minutos.";
+  async function preparar(seccion, fm, archivos, titulo, avance){
     var id = slug(titulo) + "-" + sello(), salida = [];
     if (seccion === "pantalla"){
-      var file = archivos[0], esVideo = fm.tipo.value === "video" || /^video\//.test(file.type);
+      var file = archivos[0], esVideo = esArchivoVideo(file) || (fm.tipo.value === "video" && !/^image\//.test(file.type));
       if (esVideo){
-        if (file.size > 95 * 1024 * 1024) throw new Error("El video pesa más de 95 MB, el máximo que admite GitHub. Exportalo con menor tamaño.");
-        if (!/mp4$/i.test(file.name) && file.type !== "video/mp4") throw new Error("El video debe estar en formato MP4 para que se reproduzca en todos los teléfonos.");
+        if (file.size > 95 * 1024 * 1024) throw new Error("El video pesa " + Math.round(file.size / 1048576) + " MB y GitHub admite hasta 95 MB. Recortalo o grabalo en 1080p (no en 4K) y probá de nuevo.");
+        /* El original va a medios/subidas/; GitHub lo convierte a MP4 y lo publica solo */
+        var original = "medios/subidas/" + id + "." + extension(file.name, file.type), portada = "medios/videos/" + id + ".jpg";
         avance("Preparando la portada del video…");
-        var ruta = "medios/videos/" + id + ".mp4", cuadro = await cuadroDeVideo(file), portada = "";
-        avance("Leyendo el video…");
-        salida.push({ ruta: ruta, b64: await blobAB64(file) });
-        if (cuadro){ portada = "medios/videos/" + id + ".jpg"; salida.push({ ruta: portada, b64: await blobAB64(cuadro) }); }
-        (d.videos = d.videos || []).unshift({ id: "video-" + sello(), titulo: titulo, archivo: ruta, portada: portada });
-        return { archivos: salida, mensaje: "Sube el video «" + titulo + "»", aviso: "Se subió el video «" + titulo + "»." };
+        var cuadro = await cuadroDeVideo(file);
+        salida.push({ ruta: original, blob: file, texto: "Subiendo el video (" + Math.max(1, Math.round(file.size / 1048576)) + " MB). Según la conexión, puede tardar unos minutos…" });
+        if (cuadro) salida.push({ ruta: portada, blob: cuadro, texto: "Subiendo la portada…" });
+        return { archivos: salida, mensaje: "Sube el video «" + titulo + "»",
+          aviso: "Se subió el video «" + titulo + "». GitHub lo está convirtiendo para que se vea en todo teléfono; los visitantes lo verán en unos 3 a 5 minutos.",
+          aplicar: function(d){ (d.videos = d.videos || []).unshift({ id: "video-" + sello(), titulo: titulo, archivo: original, portada: portada, procesando: true }); } };
       }
       if (!/^image\//.test(file.type)) throw new Error("El afiche debe ser una imagen (JPG, PNG o WebP).");
       if (file.size > 20 * 1024 * 1024) throw new Error("La imagen pesa más de 20 MB.");
-      var rutaA = "medios/afiches/" + id + "." + extension(file.name, file.type);
-      salida.push({ ruta: rutaA, b64: await blobAB64(file) });
-      var af = { id: "af-" + sello(), titulo: titulo, archivo: rutaA };
-      if (fm.destacar.checked){
-        var dest = d.afiches.filter(function(x){ return x.destacado; });
-        if (dest.length >= 2) delete dest[dest.length - 1].destacado;
-        af.destacado = true;
-      }
-      d.afiches.unshift(af);
-      return { archivos: salida, mensaje: "Sube el afiche «" + titulo + "»", aviso: "Se subió el afiche «" + titulo + "»." };
+      var rutaA = "medios/afiches/" + id + "." + extension(file.name, file.type), destacar = fm.destacar.checked;
+      salida.push({ ruta: rutaA, blob: file });
+      return { archivos: salida, mensaje: "Sube el afiche «" + titulo + "»", aviso: "Se subió el afiche «" + titulo + "»." + LUEGO,
+        aplicar: function(d){
+          var af = { id: "af-" + sello(), titulo: titulo, archivo: rutaA };
+          d.afiches = d.afiches || [];
+          if (destacar){
+            var dest = d.afiches.filter(function(x){ return x.destacado; });
+            if (dest.length >= 2) delete dest[dest.length - 1].destacado;
+            af.destacado = true;
+          }
+          d.afiches.unshift(af);
+        } };
     }
     if (seccion === "capsulas"){
       var lienzos = [], lista = Array.prototype.slice.call(archivos);
@@ -503,23 +571,45 @@
       var paginas = [];
       for (var p = 0; p < lienzos.length; p++){
         var cp = await comprimir(lienzos[p]), rp = "medios/capsulas/" + id + "-p" + (p + 1) + "." + cp.ext;
-        salida.push({ ruta: rp, b64: await blobAB64(cp.blob) }); paginas.push(rp);
+        salida.push({ ruta: rp, blob: cp.blob }); paginas.push(rp);
       }
       var tapa = await comprimir(lienzoDe(await cargarImagen(lienzos[0].toDataURL("image/png")), 640, 1.25));
       var rTapa = "medios/capsulas/" + id + "-portada." + tapa.ext;
-      salida.push({ ruta: rTapa, b64: await blobAB64(tapa.blob) });
-      (d.capsulas = d.capsulas || []).unshift({ id: "cap-" + sello(), numero: fm.numero.value.trim(), titulo: titulo, tema: fm.tema.value.trim(), fecha: fm.fecha.value, portada: rTapa, paginas: paginas });
-      return { archivos: salida, mensaje: "Sube la cápsula «" + titulo + "»", aviso: "Se subió la cápsula «" + titulo + "»." };
+      salida.push({ ruta: rTapa, blob: tapa.blob });
+      var cap = { id: "cap-" + sello(), numero: fm.numero.value.trim(), titulo: titulo, tema: fm.tema.value.trim(), fecha: fm.fecha.value, portada: rTapa, paginas: paginas };
+      return { archivos: salida, mensaje: "Sube la cápsula «" + titulo + "»", aviso: "Se subió la cápsula «" + titulo + "»." + LUEGO,
+        aplicar: function(d){ (d.capsulas = d.capsulas || []).unshift(cap); } };
     }
     var img = archivos[0];
     if (!/^image\//.test(img.type)) throw new Error("La noticia debe ser una imagen (JPG, PNG o WebP).");
     var b, ext;
     if (img.size > 4 * 1024 * 1024){ var cn = await comprimir(lienzoDe(await cargarImagen(img), 1600)); b = cn.blob; ext = cn.ext; }
     else { b = img; ext = extension(img.name, img.type); }
-    var rN = "medios/noticias/" + id + "." + ext;
-    salida.push({ ruta: rN, b64: await blobAB64(b) });
-    (d.noticiasLegales = d.noticiasLegales || []).unshift({ id: "nl-" + sello(), tema: fm.tema.value.trim(), titulo: titulo, imagen: rN });
-    return { archivos: salida, mensaje: "Sube la noticia «" + titulo + "»", aviso: "Se subió la noticia «" + titulo + "»." };
+    var rN = "medios/noticias/" + id + "." + ext, nota = { id: "nl-" + sello(), tema: fm.tema.value.trim(), titulo: titulo, imagen: rN };
+    salida.push({ ruta: rN, blob: b });
+    return { archivos: salida, mensaje: "Sube la noticia «" + titulo + "»", aviso: "Se subió la noticia «" + titulo + "»." + LUEGO,
+      aplicar: function(d){ (d.noticiasLegales = d.noticiasLegales || []).unshift(nota); } };
+  }
+
+  /* Mientras GitHub convierte un video, se revisa cada 20 segundos si ya terminó */
+  function vigilar(){
+    var esperando = (B.datos.videos || []).filter(function(v){ return v.procesando; }).map(function(v){ return v.id; });
+    if (!esperando.length) return;
+    var inicio = Date.now(), t = setInterval(async function(){
+      if (Date.now() - inicio > 30 * 60000) return clearInterval(t);
+      if (ocupado || arrastrando || document.querySelector("dialog[open]")) return;
+      try {
+        var f = await gh("/contents/" + RUTA + "?ref=" + RAMA); if (!f.ok) return;
+        var j = await f.json(); if (j.sha === B.sha) return;
+        tomarRemoto(j);
+        var listos = (B.datos.videos || []).filter(function(v){ return esperando.indexOf(v.id) >= 0 && !v.procesando; });
+        if (!listos.length) return;
+        clearInterval(t);
+        var mal = listos.filter(function(v){ return v.falla; });
+        recargar(mal.length ? "No se pudo convertir «" + mal[0].titulo + "». Arrastralo al borrador y probá con otro archivo."
+          : "Listo: «" + listos[0].titulo + "» ya quedó convertido y se ve en todo teléfono.");
+      } catch (e) {}
+    }, 20000);
   }
   function botonesSubir(){
     ["pantalla", "capsulas", "radar"].forEach(function(s){
@@ -546,7 +636,7 @@
     dz.addEventListener("click", function(){
       if (ocupado || !B.previo) return;
       var previo = B.previo;
-      ejecutar(JSON.parse(previo), "Deshace el último cambio", "Se deshizo el último cambio.", null);
+      ejecutar(function(){ return { datos: JSON.parse(previo), mensaje: "Deshace el último cambio", aviso: "Se deshizo el último cambio.", sinDeshacer: true }; });
     });
   }
   function restaurarScroll(){
@@ -557,7 +647,7 @@
   }
 
   document.body.classList.add("modoAdm");
-  decorar(); barra(); botonesSubir();
+  decorar(); barra(); botonesSubir(); vigilar();
   document.addEventListener("click", accionar, true);
   document.addEventListener("keydown", accionar, true);
   var s = document.createElement("script");
