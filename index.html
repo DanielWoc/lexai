@@ -629,10 +629,10 @@ body.cubierto img:not(.lx img):not(#puerta img),body.cubierto video{filter:blur(
     <div class="judix">
       <div>
         <h3>JUDIX · Justicia, lógica y súper inteligencia</h3>
-        <p>Videojuego docente de simulación judicial civil costarricense, en 3D y para el navegador. Al entrar, registrá tu perfil (juez, jueza, técnico o técnica) y elegí el expediente en el catálogo. Los expedientes de la carrera técnica se juegan con perfil de técnico o técnica. Casos y personas son ficticios.</p>
+        <p>Videojuego docente de simulación judicial civil costarricense, en 3D y para el navegador. Al entrar, registrá tu perfil (juez, jueza, técnico o técnica) y elegí el expediente en el catálogo. Los expedientes de la carrera técnica se juegan con perfil de técnico o técnica. Casos y personas son ficticios. Para volver a LexAi, usá la flecha «atrás» del navegador.</p>
         <div class="num" id="numCasos"></div>
       </div>
-      <a class="btn pri" id="btnJudix" href="#" target="_blank" rel="noopener">Entrar a JUDIX
+      <a class="btn pri" id="btnJudix" href="#">Entrar a JUDIX
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
     </div>
     <div class="filtros" id="fCasos" role="group" aria-label="Filtrar casos"></div>
@@ -844,7 +844,7 @@ const todosCasos = J.grupos.flatMap(g => g.casos.map(c => ({...c, grupo:g.nombre
 $("numCasos").innerHTML = `<div>${todosCasos.length}<small>casos publicados</small></div>` + J.grupos.map(g => `<div>${g.casos.length}<small>${esc(g.nombre)}</small></div>`).join("");
 function pintarCasos(f){
   const v = f === "todo" ? todosCasos : todosCasos.filter(c => c.gid === f);
-  $("listaCasos").innerHTML = v.map(c => `<a class="tarjeta caso" href="${esc(J.url)}" target="_blank" rel="noopener" aria-label="${esc(c.titulo)}: abrir JUDIX">
+  $("listaCasos").innerHTML = v.map(c => `<a class="tarjeta caso" href="${esc(J.url)}" aria-label="${esc(c.titulo)}: abrir JUDIX">
     <span class="marco"><img src="medios/judix/${esc(c.id)}.webp" alt="" loading="lazy"></span>
     <span class="t"><span class="tipo">${esc(c.grupo)}</span>${esc(c.titulo)}<small>${esc(c.proceso)}</small></span></a>`).join("");
 }
