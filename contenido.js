@@ -27,6 +27,14 @@ window.LEXAI = {
   "estreno": "video-02",
   "videos": [
     {
+      "id": "video-my6rrn6l",
+      "titulo": "LexAi es la solución",
+      "archivo": "medios/subidas/lexai-es-la-solucion-my6rr94f.mov",
+      "portada": "medios/videos/lexai-es-la-solucion-my6rr94f.jpg",
+      "procesando": true,
+      "partes": 2
+    },
+    {
       "id": "video-my279gp9",
       "titulo": "Salió la colección de Agentes de IA… empezando con LexAi (edición limitada - diciembre 2026)",
       "archivo": "medios/videos/salio-la-coleccion-de-agentes-de-ia-empe-my2792r3.mp4",
