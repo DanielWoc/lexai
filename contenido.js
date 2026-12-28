@@ -29,10 +29,8 @@ window.LEXAI = {
     {
       "id": "video-my6ru28h",
       "titulo": "LexAi: el",
-      "archivo": "medios/subidas/lexai-el-my6rto8e.mp4",
-      "portada": "medios/videos/lexai-el-my6rto8e.jpg",
-      "procesando": true,
-      "partes": 2
+      "archivo": "medios/videos/lexai-el-my6rto8e.mp4",
+      "portada": "medios/videos/lexai-el-my6rto8e.jpg"
     },
     {
       "id": "video-my6rt0hl",
