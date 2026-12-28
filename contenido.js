@@ -37,10 +37,8 @@ window.LEXAI = {
     {
       "id": "video-my6rrn6l",
       "titulo": "LexAi es la solución",
-      "archivo": "medios/subidas/lexai-es-la-solucion-my6rr94f.mov",
-      "portada": "medios/videos/lexai-es-la-solucion-my6rr94f.jpg",
-      "procesando": true,
-      "partes": 2
+      "archivo": "medios/videos/lexai-es-la-solucion-my6rr94f.mp4",
+      "portada": "medios/videos/lexai-es-la-solucion-my6rr94f.jpg"
     },
     {
       "id": "video-my279gp9",
