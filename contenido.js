@@ -27,6 +27,14 @@ window.LEXAI = {
   "estreno": "video-02",
   "videos": [
     {
+      "id": "video-my6rt0hl",
+      "titulo": "Mucho papel y caos? LexAi te ayuda",
+      "archivo": "medios/subidas/mucho-papel-y-caos-lexai-te-ayuda-my6rspkf.mp4",
+      "portada": "medios/videos/mucho-papel-y-caos-lexai-te-ayuda-my6rspkf.jpg",
+      "procesando": true,
+      "partes": 2
+    },
+    {
       "id": "video-my6rrn6l",
       "titulo": "LexAi es la solución",
       "archivo": "medios/subidas/lexai-es-la-solucion-my6rr94f.mov",
